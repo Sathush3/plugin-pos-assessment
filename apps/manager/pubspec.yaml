@@ -17,6 +17,8 @@ dependencies:
     sdk: flutter
   plugin_core:
     path: ../../packages/plugin_core
+  plugin_firebase:
+    path: ../../packages/plugin_firebase
 
 dev_dependencies:
   flutter_test:

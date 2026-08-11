@@ -19,6 +19,8 @@ dependencies:
   flutter_bloc: ^9.1.1
   plugin_core:
     path: ../../packages/plugin_core
+  plugin_firebase:
+    path: ../../packages/plugin_firebase
 
 dev_dependencies:
   bloc_test: ^10.0.0

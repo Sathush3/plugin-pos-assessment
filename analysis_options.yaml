@@ -3,6 +3,13 @@
 # deliberate and each carries a short justification.
 include: package:very_good_analysis/analysis_options.10.3.0.yaml
 
+analyzer:
+  exclude:
+    # Build output (including Swift Package Manager SourcePackages fetched into
+    # build/) contains third-party example Dart code that is gitignored and
+    # must not be analyzed.
+    - "**/build/**"
+
 linter:
   rules:
     # This is an assessment prototype, not a published API package. Requiring

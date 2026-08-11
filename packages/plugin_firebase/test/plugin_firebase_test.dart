@@ -1,10 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:plugin_core/plugin_core.dart';
+import 'package:plugin_firebase/plugin_firebase.dart';
 
 void main() {
-  test('plugin_firebase is a valid Phase 0 workspace member', () {
-    // Phase 0 exports nothing yet. Package compilation and resolution are
-    // verified by `flutter analyze` on the whole workspace.
-    const placeholder = 'plugin_firebase';
-    expect(placeholder, 'plugin_firebase');
+  test('plugin_firebase exports the Phase 2 Firebase surface', () {
+    // Compile-time proof that the public API resolves: services, mapper,
+    // repositories, and the firestore document model.
+    expect(const MenuItemMapper(), isNotNull);
+    expect(const FirestoreMenuDocument(id: 'x', data: {}), isNotNull);
+    expect(AuthFailureReason.unknown, isNotNull);
   });
 }
