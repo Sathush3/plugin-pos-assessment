@@ -1,7 +1,8 @@
 name: pos
 description: >-
   PLUGIN POS - web/tablet point-of-sale app for the Plug-In Promotions menu
-  system. Phase 0 scaffold only; no product features yet.
+  system. The local cart domain is implemented; production screens arrive in
+  later phases.
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -15,10 +16,12 @@ resolution: workspace
 dependencies:
   flutter:
     sdk: flutter
+  flutter_bloc: ^9.1.1
   plugin_core:
     path: ../../packages/plugin_core
 
 dev_dependencies:
+  bloc_test: ^10.0.0
   flutter_test:
     sdk: flutter
 

@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-**Current status (Phase 0): no third-party source code has been copied into
+**Current status (through Phase 1): no third-party source code has been copied into
 this repository.**
 
 The project plan references the `nicolinx/flutter_enterprise_starter_kit` as an

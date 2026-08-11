@@ -1,9 +1,9 @@
 # PLUGIN POS — Monorepo
 
-> **Status: Phase 0 scaffold only.** This repository currently contains a
-> bootable Dart Pub workspace with two placeholder Flutter apps and two shared
-> packages. No product features, Firebase connectivity, authentication,
-> menu/cart logic, or themes are implemented yet.
+> **Status: Phase 1 domain foundation.** The workspace and placeholder apps
+> boot, and shared menu contracts, validation, integer-cent parsing, and local
+> cart reconciliation rules are implemented and tested. Firebase connectivity,
+> authentication, production screens, and themes are not implemented yet.
 
 ## Purpose
 
@@ -94,8 +94,9 @@ Build the web target with:
 cd apps/pos && flutter build web --release
 ```
 
-Phase 0 tests only prove that the placeholder apps and packages compile. Later
-phases add focused domain, Cubit, mapper, and widget behavior tests.
+Current tests cover menu value semantics, input validation, exact price
+parsing, CartCubit operations, totals, and sold-out/deleted/live-price
+reconciliation. Later phases add Firebase mapper, stream, and widget tests.
 
 ## Tradeoffs
 
@@ -104,20 +105,21 @@ phases add focused domain, Cubit, mapper, and widget behavior tests.
 - Native Pub workspaces avoid adding Melos solely for package management.
 - Firebase rules default to deny until the authenticated data path is built and
   verified.
-- Product functionality and visual theming are intentionally absent from this
-  first scaffold commit.
+- Firebase integration and visual screens remain deferred until their bounded
+  implementation phases; the cart rules are tested without backend or UI
+  coupling.
 
 ## AI use
 
 AI tools are used as reviewed engineering assistants. ChatGPT supported initial
 requirements and UI exploration; Codex converted the specification into phased
-acceptance gates and reviewed the resulting workspace; DeepSeek generated the
-Phase 0 scaffold from a bounded prompt. Commands and source changes are reviewed
-before each commit. This section will be updated as the workflow continues.
+acceptance gates and reviewed the resulting workspace and business rules;
+DeepSeek generated the Phase 0 scaffold and Phase 1 domain/cart implementation
+from bounded prompts. Commands and source changes are reviewed before each
+commit. This section will be updated as the workflow continues.
 
 ## Future work
 
-The next implementation phases add shared menu/cart rules, the Firestore and
-authentication adapters, the POS ordering surface, and Manager menu control.
-Longer-term ideas will be documented only after the required assessment scope
-is complete.
+The next implementation phases add the Firestore and authentication adapters,
+the POS ordering surface, and Manager menu control. Longer-term ideas will be
+documented only after the required assessment scope is complete.
