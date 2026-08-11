@@ -1,12 +1,12 @@
 # PLUGIN POS — Monorepo
 
-> **Status: Phase 3 — functional POS vertical slice.** The POS app now boots
-> against the live Firestore menu stream for project `plugin-pos-assessment`
-> and delivers the full ordering workflow: real-time menu, category filter,
-> cart with quantities and totals, sold-out/deleted handling, and local order
-> completion. The shared domain and cart rules (Phase 1) and the local Firebase
-> layer (Phase 2) remain in place. Final visual-system polish, themes, and the
-> Manager screens are still to come.
+> **Status: Phase 4 — Manager menu control implemented.** The POS vertical
+> slice (Phase 3) delivers the live ordering workflow. This phase adds the
+> authenticated **Manager** app: email/password login, auth-aware routing,
+> live menu management with availability toggles, and shared create/edit/delete
+> for menu items. Manager mutations propagate to the POS in real time through
+> the shared Firestore menu stream. Final visual-system polish and persistent
+> themes (Phase 5) are still to come.
 
 ## Purpose
 
@@ -82,8 +82,9 @@ The rules in `firestore.rules` implement:
 - `users/{uid}`: the authenticated user may read only their own role document;
   clients cannot create, update, or delete role documents.
 
-**These rules have not been deployed or exercised against a live/emulator
-Firestore yet.** See "Firebase setup" below.
+These rules are deployed to the assessment Firebase project. Their complete
+allow/deny behavior and the Manager → POS flow are verified in the later
+security/verification phase rather than claimed from deployment alone.
 
 ## Firebase setup
 
@@ -97,12 +98,19 @@ Firebase configuration **is now present** for project `plugin-pos-assessment`:
 Do not regenerate these files; they are already wired into the apps. The
 project must remain on the no-cost **Spark** plan.
 
-Still required (manual, once):
+The assessment project has Email/Password enabled, a manually seeded Manager
+user/role document, and the checked-in rules deployed. For a fresh Firebase
+project, repeat these manual steps once:
 
-1. Create the Manager auth user in Firebase Console → Authentication → Users.
-2. Create the `users/{uid}` document with `{ "role": "manager" }`.
-3. Deploy and test the rules, e.g. `firebase deploy --only firestore:rules`,
+1. Enable **Email/Password** authentication in Firebase Console →
+   Authentication → Sign-in method.
+2. Create the Manager auth user in Firebase Console → Authentication → Users.
+3. Create the `users/{uid}` document with `{ "role": "manager" }`.
+4. Deploy and test the rules, e.g. `firebase deploy --only firestore:rules`,
    then verify public reads, anonymous-write rejection, and Manager writes.
+
+Credentials are never committed: no Manager password is stored in source, the
+README, or tests. Sign-in goes directly through Firebase Auth at runtime.
 
 ## Setup
 
@@ -127,8 +135,17 @@ cd apps/manager && flutter run
 ```
 
 The POS (Web) connects to the live `plugin-pos-assessment` Firestore project and
-shows the real menu stream. The Manager app still shows its placeholder screen
-until the Manager phase lands.
+shows the real menu stream. The Manager app shows the login screen; sign in
+with the Manager credentials created above to reach the menu management screen.
+
+## Manager → Firestore → POS real-time demo flow
+
+1. Run the POS in Chrome and the Manager on a simulator/device.
+2. Sign in to the Manager with the created credentials.
+3. Add, edit, toggle availability, or delete an item in the Manager.
+4. The change appears on the POS immediately — no restart or refresh. Both apps
+  subscribe to the same Firestore `menu_items` stream; the Manager never
+  messages the POS directly.
 
 ## Architecture
 
@@ -174,9 +191,12 @@ Current tests cover menu value semantics, input validation, exact price
 parsing, CartCubit operations/totals/reconciliation, Firestore mapping (valid,
 malformed, double/zero/negative price, write normalization), repository
 stream sorting and error translation, auth error mapping, MenuCubit
-loading/empty/failure/retry/close behavior, and POS widget flows (add,
-sold-out controls, invalid-cart warning, empty-cart total). All Firebase tests
-run against fakes — no live project or emulator is required.
+loading/empty/failure/retry/close behavior, POS widget flows (add, sold-out
+controls, invalid-cart warning, empty-cart total), and Manager flows (AuthCubit
+sign-in/failure/prevention/close, router redirects, ManagerMenuCubit pending
+toggles and feedback, editor validation/create/update/delete, and login/menu
+row/editor widget behavior). All Firebase tests run against fakes — no live
+project or emulator is required.
 
 ## Tradeoffs
 
@@ -200,12 +220,13 @@ AI tools are used as reviewed engineering assistants. ChatGPT supported initial
 requirements and UI exploration; Codex converted the specification into phased
 acceptance gates and reviewed the resulting workspace and business rules;
 DeepSeek generated the Phase 0 scaffold, the Phase 1 domain/cart
-implementation, the Phase 2 local Firebase foundation, and the Phase 3 POS
-vertical slice from bounded prompts. Commands and source changes are reviewed
-before each commit. This section will be updated as the workflow continues.
+implementation, the Phase 2 local Firebase foundation, the Phase 3 POS
+vertical slice, and the Phase 4 Manager menu control from bounded prompts.
+Commands and source changes are reviewed before each commit. This section will
+be updated as the workflow continues.
 
 ## Future work
 
-The next phases add the Manager menu control screens, theming and the final
-visual system, then verification and submission. Longer-term ideas will be
-documented only after the required assessment scope is complete.
+The next phase applies the visual system, themes, and mockup parity, followed
+by final verification and submission. Longer-term ideas will be documented only
+after the required assessment scope is complete.

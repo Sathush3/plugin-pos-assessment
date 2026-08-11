@@ -5,9 +5,7 @@ rules_version = '2';
 // Manager authorization: an authenticated user whose document exists at
 // users/{uid} with role == "manager".
 //
-// NOTE: These rules have been authored locally but not deployed or exercised
-// against a live/emulator Firestore. See README "Firebase setup" for the
-// deploy and verification steps.
+// Deployment and behavior-verification instructions live in README.md.
 
 service cloud.firestore {
   match /databases/{database}/documents {

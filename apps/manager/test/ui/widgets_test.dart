@@ -1,0 +1,286 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:manager/app/app.dart';
+import 'package:manager/ui/auth/auth_cubit.dart';
+import 'package:manager/ui/menu/manager_menu_cubit.dart';
+import 'package:manager/ui/menu/manager_menu_page.dart';
+import 'package:manager/ui/menu/menu_editor_cubit.dart';
+import 'package:manager/ui/menu/menu_editor_page.dart';
+
+import '../fakes.dart';
+
+void main() {
+  group('LoginPage', () {
+    testWidgets('contains no registration or forgot-password UI', (
+      tester,
+    ) async {
+      final authRepository = FakeAuthRepository();
+      final menuRepository = FakeMenuRepository();
+
+      await tester.pumpWidget(
+        ManagerApp(
+          authRepository: authRepository,
+          menuRepository: menuRepository,
+        ),
+      );
+      authRepository.emitUser(null);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sign In'), findsOneWidget);
+      expect(find.text('Email'), findsOneWidget);
+      expect(find.text('Password'), findsOneWidget);
+      expect(find.textContaining('Register'), findsNothing);
+      expect(find.textContaining('Forgot'), findsNothing);
+      expect(find.textContaining('Sign up'), findsNothing);
+    });
+  });
+
+  group('ManagerMenuPage', () {
+    Widget buildMenuApp(
+      FakeMenuRepository menuRepository,
+      AuthCubit authCubit,
+    ) {
+      return MultiBlocProvider(
+        providers: [
+          BlocProvider<AuthCubit>.value(value: authCubit),
+          BlocProvider<ManagerMenuCubit>(
+            create: (_) => ManagerMenuCubit(menuRepository),
+          ),
+          BlocProvider<MenuEditorCubit>(
+            create: (_) => MenuEditorCubit(menuRepository),
+          ),
+        ],
+        child: const MaterialApp(home: ManagerMenuPage()),
+      );
+    }
+
+    testWidgets('menu row displays required fields', (tester) async {
+      final repository = FakeMenuRepository();
+      final authCubit = AuthCubit(FakeAuthRepository());
+      addTearDown(authCubit.close);
+      await tester.pumpWidget(buildMenuApp(repository, authCubit));
+
+      repository.emitMenu([
+        item(
+          'a',
+          name: 'Classic Burger',
+          priceCents: 1299,
+        ),
+      ]);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Classic Burger'), findsOneWidget);
+      expect(find.text('Burgers'), findsOneWidget);
+      expect(find.text(r'$12.99'), findsOneWidget);
+      expect(find.text('Available'), findsOneWidget);
+      expect(find.byType(Switch), findsOneWidget);
+    });
+
+    testWidgets('empty menu shows create action', (tester) async {
+      final repository = FakeMenuRepository();
+      final authCubit = AuthCubit(FakeAuthRepository());
+      addTearDown(authCubit.close);
+      await tester.pumpWidget(buildMenuApp(repository, authCubit));
+
+      repository.emitMenu(const []);
+      await tester.pumpAndSettle();
+
+      expect(find.text('No menu items yet.'), findsOneWidget);
+      expect(find.text('Create Item'), findsOneWidget);
+    });
+
+    testWidgets('later Firestore snapshots repaint the menu list', (
+      tester,
+    ) async {
+      final repository = FakeMenuRepository();
+      final authCubit = AuthCubit(FakeAuthRepository());
+      addTearDown(authCubit.close);
+      await tester.pumpWidget(buildMenuApp(repository, authCubit));
+
+      repository.emitMenu([item('a', name: 'Classic Burger')]);
+      await tester.pumpAndSettle();
+      expect(find.text('Classic Burger'), findsOneWidget);
+
+      repository.emitMenu([item('b', name: 'Fresh Lemonade')]);
+      await tester.pumpAndSettle();
+      expect(find.text('Classic Burger'), findsNothing);
+      expect(find.text('Fresh Lemonade'), findsOneWidget);
+    });
+  });
+
+  group('MenuEditorPage', () {
+    Widget buildEditorApp({
+      required FakeMenuRepository menuRepository,
+      required String? itemId,
+      required ManagerMenuCubit menuCubit,
+    }) {
+      final editorPath = itemId == null ? '/menu/new' : '/menu/$itemId/edit';
+      final router = GoRouter(
+        initialLocation: editorPath,
+        routes: [
+          GoRoute(
+            path: '/menu',
+            builder: (context, state) =>
+                const Scaffold(body: Center(child: Text('menu list'))),
+            routes: [
+              GoRoute(
+                path: 'new',
+                builder: (context, state) => const MenuEditorPage(),
+              ),
+              GoRoute(
+                path: ':id/edit',
+                builder: (context, state) =>
+                    MenuEditorPage(itemId: state.pathParameters['id']),
+              ),
+            ],
+          ),
+        ],
+      );
+      return MultiBlocProvider(
+        providers: [
+          BlocProvider<ManagerMenuCubit>.value(value: menuCubit),
+          BlocProvider<MenuEditorCubit>(
+            create: (_) => MenuEditorCubit(menuRepository),
+          ),
+        ],
+        child: MaterialApp.router(
+          routerConfig: router,
+        ),
+      );
+    }
+
+    testWidgets('editor displays field-specific validation errors', (
+      tester,
+    ) async {
+      final repository = FakeMenuRepository();
+      final menuCubit = ManagerMenuCubit(repository);
+      addTearDown(menuCubit.close);
+      await tester.pumpWidget(
+        buildEditorApp(
+          menuRepository: repository,
+          itemId: null,
+          menuCubit: menuCubit,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Submit with empty fields.
+      await tester.tap(find.widgetWithText(FilledButton, 'Create Item'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Name is required.'), findsOneWidget);
+      expect(find.text('Enter a valid price (e.g. 12.50).'), findsOneWidget);
+      expect(find.text('Category is required.'), findsOneWidget);
+      expect(repository.created, isEmpty);
+    });
+
+    testWidgets('edit mode shows delete confirmation', (tester) async {
+      final repository = FakeMenuRepository();
+      final menuCubit = ManagerMenuCubit(repository);
+      addTearDown(menuCubit.close);
+      repository.emitMenu([
+        item(
+          'a',
+          name: 'Classic Burger',
+          priceCents: 1299,
+        ),
+      ]);
+      await tester.pumpWidget(
+        buildEditorApp(
+          menuRepository: repository,
+          itemId: 'a',
+          menuCubit: menuCubit,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Edit Item'), findsOneWidget);
+      expect(find.text('Classic Burger'), findsOneWidget);
+
+      await tester.tap(find.text('Delete Item'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Delete Classic Burger?'), findsOneWidget);
+      expect(
+        find.textContaining('removes it from the live menu'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('update immediately'), findsOneWidget);
+
+      // Confirm delete.
+      await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+      await tester.pumpAndSettle();
+      expect(repository.deleted, ['a']);
+    });
+
+    testWidgets('direct edit route updates after the menu finishes loading', (
+      tester,
+    ) async {
+      final repository = FakeMenuRepository();
+      final menuCubit = ManagerMenuCubit(repository);
+      addTearDown(menuCubit.close);
+
+      await tester.pumpWidget(
+        buildEditorApp(
+          menuRepository: repository,
+          itemId: 'a',
+          menuCubit: menuCubit,
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      repository.emitMenu([
+        item('a', name: 'Classic Burger', priceCents: 1299),
+      ]);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Edit Item'), findsOneWidget);
+      expect(find.text('Classic Burger'), findsOneWidget);
+    });
+
+    testWidgets('pending availability toggle is disabled', (tester) async {
+      final repository = FakeMenuRepository();
+      final authCubit = AuthCubit(FakeAuthRepository());
+      addTearDown(authCubit.close);
+      final menuCubit = ManagerMenuCubit(repository);
+      addTearDown(menuCubit.close);
+      await tester.pumpWidget(
+        MultiBlocProvider(
+          providers: [
+            BlocProvider<AuthCubit>.value(value: authCubit),
+            BlocProvider<ManagerMenuCubit>.value(value: menuCubit),
+            BlocProvider<MenuEditorCubit>(
+              create: (_) => MenuEditorCubit(repository),
+            ),
+          ],
+          child: const MaterialApp(home: ManagerMenuPage()),
+        ),
+      );
+      repository.emitMenu([item('a')]);
+      await tester.pumpAndSettle();
+
+      // Drive the cubit into a pending state.
+      final gate = Completer<void>();
+      repository.availabilityGate = gate;
+      final pending = menuCubit.toggleAvailability('a');
+      await tester.pump();
+      await tester.pump();
+
+      // While pending, the item's Switch is replaced by a progress indicator,
+      // so the toggle cannot be interacted with.
+      expect(find.byType(Switch), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      gate.complete();
+      await pending;
+      await tester.pumpAndSettle();
+      // After completion the Switch is back.
+      expect(find.byType(Switch), findsOneWidget);
+    });
+  });
+}

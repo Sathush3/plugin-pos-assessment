@@ -1,0 +1,73 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:manager/ui/auth/auth_cubit.dart';
+import 'package:manager/ui/auth/auth_state.dart';
+import 'package:manager/ui/auth/login_page.dart';
+import 'package:manager/ui/menu/manager_menu_page.dart';
+import 'package:manager/ui/menu/menu_editor_cubit.dart';
+import 'package:manager/ui/menu/menu_editor_page.dart';
+import 'package:plugin_core/plugin_core.dart';
+
+/// Builds the Manager router with auth-aware redirects.
+///
+/// The router reads the current [AuthCubit] state for redirect decisions and
+/// refreshes whenever the auth state changes, so signed-out users can never
+/// reach protected routes and authenticated users skip the login screen.
+/// No second Firebase subscription is created here; the cubit owns the only
+/// one.
+GoRouter buildRouter(AuthCubit authCubit, MenuRepository menuRepository) {
+  return GoRouter(
+    initialLocation: LoginPage.route,
+    refreshListenable: authCubit,
+    redirect: (context, state) {
+      final authState = authCubit.state;
+      final isInitializing = authState is AuthInitializing;
+      final isSignedIn = authState is AuthAuthenticated;
+
+      // While the session is still being resolved, hold on the bootstrap
+      // screen without redirecting (prevents redirect loops).
+      if (isInitializing) {
+        return null;
+      }
+
+      final loggingIn = state.matchedLocation == LoginPage.route;
+      if (!isSignedIn) {
+        return loggingIn ? null : LoginPage.route;
+      }
+      if (loggingIn) {
+        return ManagerMenuPage.route;
+      }
+      return null;
+    },
+    routes: [
+      GoRoute(
+        path: LoginPage.route,
+        builder: (context, state) => const LoginPage(),
+      ),
+      GoRoute(
+        path: ManagerMenuPage.route,
+        builder: (context, state) => const ManagerMenuPage(),
+        routes: [
+          GoRoute(
+            path: 'new',
+            builder: (context, state) => BlocProvider(
+              create: (context) => MenuEditorCubit(menuRepository),
+              child: const MenuEditorPage(),
+            ),
+          ),
+          GoRoute(
+            path: ':id/edit',
+            builder: (context, state) => BlocProvider(
+              create: (context) => MenuEditorCubit(menuRepository),
+              child: MenuEditorPage(itemId: state.pathParameters['id']),
+            ),
+          ),
+        ],
+      ),
+    ],
+    errorBuilder: (context, state) => Scaffold(
+      body: Center(child: Text('Page not found: ${state.uri}')),
+    ),
+  );
+}
