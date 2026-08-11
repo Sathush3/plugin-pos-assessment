@@ -1,0 +1,27 @@
+name: plugin_firebase
+description: >-
+  Flutter package implementing the shared plugin_core repository contracts
+  against Firebase (Firestore, Auth). Phase 0 scaffold only; no Firebase
+  packages or connectivity yet.
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.12.0
+  flutter: ">=3.44.0"
+
+# Resolved as part of the root workspace (plugin_pos_workspace) with a single
+# shared lockfile.
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  plugin_core:
+    path: ../plugin_core
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:

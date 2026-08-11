@@ -1,0 +1,58 @@
+# Root-level ignores for the plugin-pos monorepo.
+# Each member also carries its own Flutter/Dart .gitignore.
+
+# --- Flutter / Dart build output -------------------------------------
+**/build/
+**/.dart_tool/
+**/coverage/
+**/.flutter-plugins-dependencies
+**/doc/api/
+**/android/app/debug
+**/android/app/profile
+**/android/app/release
+app.*.symbols
+app.*.map.json
+*.iml
+
+# --- IDE / editor files ----------------------------------------------
+.idea/
+*.ipr
+*.iws
+.vscode/
+*.swp
+.DS_Store
+
+# --- Firebase local / emulator artifacts -----------------------------
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+emulator-data/
+firebase-export/
+
+# --- Environment files ------------------------------------------------
+# Per-developer local config only. Do NOT ignore FlutterFire-generated
+# client configuration (e.g. firebase_options.dart), which is intentionally
+# committed as normal client configuration, not a server secret.
+.env
+.env.*
+!.env.example
+*.local
+flutter_export_environment.sh
+
+# --- Credentials / service accounts -----------------------------------
+# Service-account JSON keys and private key material must never be committed.
+**/*service-account*.json
+**/*service_account*.json
+**/service-account-file.json
+**/ServiceAccount.json
+*.p8
+*.p12
+*.pem
+*.key
+*.keystore
+*.jks
+!debug.keystore
+
+# --- OS files ---------------------------------------------------------
+Thumbs.db

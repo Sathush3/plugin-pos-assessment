@@ -1,0 +1,26 @@
+name: pos
+description: >-
+  PLUGIN POS - web/tablet point-of-sale app for the Plug-In Promotions menu
+  system. Phase 0 scaffold only; no product features yet.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.0
+
+# Resolved as part of the root workspace (plugin_pos_workspace) with a single
+# shared lockfile.
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  plugin_core:
+    path: ../../packages/plugin_core
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

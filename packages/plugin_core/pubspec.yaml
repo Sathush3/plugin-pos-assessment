@@ -1,0 +1,20 @@
+name: plugin_core
+description: >-
+  Pure Dart shared domain package for the Plug-In Promotions POS system:
+  models, validation, and repository contracts. No Flutter or Firebase
+  dependencies by design.
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.12.0
+
+# Resolved as part of the root workspace (plugin_pos_workspace) with a single
+# shared lockfile.
+resolution: workspace
+
+# Phase 0: no runtime dependencies. Domain logic lands in Phase 1.
+dependencies: {}
+
+dev_dependencies:
+  test: ^1.25.0

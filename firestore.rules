@@ -1,0 +1,15 @@
+rules_version = '2';
+
+// Phase 0 placeholder rules: everything is denied.
+//
+// These intentionally default-deny ALL reads and writes until Phase 2
+// replaces them with the real rules (public menu read, manager-only write,
+// and field validation). Do not rely on these rules for any data access.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

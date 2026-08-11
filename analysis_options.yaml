@@ -1,0 +1,11 @@
+# Shared analysis for every workspace member.
+# Inherits the strict `very_good_analysis` rule set; exceptions below are
+# deliberate and each carries a short justification.
+include: package:very_good_analysis/analysis_options.10.3.0.yaml
+
+linter:
+  rules:
+    # This is an assessment prototype, not a published API package. Requiring
+    # doc comments on every public member (including const constructor
+    # parameters) adds noise without reviewer value at this stage.
+    public_member_api_docs: false

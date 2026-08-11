@@ -1,0 +1,3 @@
+# Shared workspace lint configuration lives at the repository root
+# (analysis_options.yaml), based on very_good_analysis.
+include: ../../analysis_options.yaml
