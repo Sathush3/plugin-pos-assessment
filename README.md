@@ -1,239 +1,135 @@
-# PLUGIN POS — Monorepo
+# Plugin POS
 
-> **Status: Functional prototype.** The POS provides a live ordering workflow,
-> while the authenticated Manager app supports email/password login and live
-> menu creation, editing, deletion, and availability changes. Both apps use a
-> restrained Material 3 visual system with persistent System/Light/Dark theme
-> selection. Dark theme is the preferred demo presentation, matching Plug-In
-> Promotions branding.
+A lightweight point-of-sale system with remote menu management. The project
+contains two Flutter applications connected to one Firebase backend:
 
-## Purpose
+- **Plugin POS** — responsive web/tablet ordering interface.
+- **Plugin Manager** — authenticated Android/iOS menu management app.
 
-A lightweight point-of-sale (POS) with remote menu control, built as a
-job-assessment project. A phone **Manager** app edits a live menu; a web/tablet
-**POS** app displays that menu and builds local orders, updating in real time
-from Firestore.
+Menu changes made in the Manager app are delivered to the POS in real time
+through Firestore snapshot streams.
 
-## Two-app architecture
+## Features
 
-```text
-Manager (Android/iOS) ──┐
-                        ├──> plugin_core (domain contracts)
-POS (web/tablet) ───────┤          ^
-                        │          |
-                        └──> plugin_firebase (Firebase impls) ──> Firebase
-```
+### POS
 
-- **PLUGIN POS** (`apps/pos`) — web/tablet ordering surface, no login.
-- **PLUGIN POS Manager** (`apps/manager`) — phone app for menu create/edit/
-  delete/availability, with email/password sign-in.
-- **`packages/plugin_core`** — pure Dart domain models, validation, repository
-  contracts, and domain-facing errors (no Flutter, no Firebase).
-- **`packages/plugin_firebase`** — Flutter package implementing those contracts
-  against Firestore/Auth. Services receive Firebase SDK instances by
-  constructor; nothing in this package is exported as global state.
+- Live menu with name, price, category, image, and availability.
+- Responsive tablet, desktop, and narrow-screen layouts.
+- Category filtering and available/sold-out states.
+- Local cart with quantity controls and a running total.
+- Automatic cart reconciliation when an item is edited, sold out, or deleted.
+- Order confirmation and completion flow.
+- System, light, and dark themes with persisted selection.
 
-## Workspace structure
+### Manager
+
+- Firebase Email/Password authentication.
+- Create, edit, delete, and toggle menu-item availability.
+- Input validation and permission-aware error messages.
+- Real-time menu updates.
+- Branded launcher icons and startup screen.
+- System, light, and dark themes with persisted selection.
+
+## Project structure
 
 ```text
 apps/
-  pos/                 Flutter app, web only
-  manager/             Flutter app, Android and iOS
+  pos/                 Flutter web/tablet application
+  manager/             Flutter Android/iOS application
 packages/
-  plugin_core/         Pure Dart package
-  plugin_firebase/     Flutter package
+  plugin_core/         Shared domain models, validation, and contracts
+  plugin_firebase/     Firebase implementations of shared contracts
 ```
 
-The repo is a native Dart Pub workspace: one root `pubspec.yaml`, one
-dependency graph, and one root `pubspec.lock`.
-
-## Firestore schema
-
-One collection:
-
-```text
-menu_items/{itemId}
-```
-
-| Field       | Type      | Notes                                   |
-| ----------- | --------- | --------------------------------------- |
-| name        | string    | required, non-empty                     |
-| priceCents  | integer   | required, > 0                           |
-| category    | string    | required, non-empty                     |
-| isAvailable | boolean   | required                                |
-| imageUrl    | string    | optional direct image URL (`jpg`, `jpeg`, `png`, `webp`, or `gif`); omitted when empty |
-| createdAt   | timestamp | server timestamp, set on create only    |
-| updatedAt   | timestamp | server timestamp, refreshed on update   |
-
-Role documents live at `users/{uid}` with `{ "role": "manager" }` and are
-created out-of-band (Firebase Console).
-
-## Security rules
-
-The rules in `firestore.rules` implement:
-
-- `menu_items`: **public read**; create/update/delete only for an authenticated
-  Manager (role document exists at `users/{uid}` with `role == "manager"`).
-- Field validation on create/update: approved fields only, non-empty name and
-  category, integer `priceCents > 0`, boolean `isAvailable`, optional string
-  `imageUrl`, and timestamp `createdAt`/`updatedAt` with the server-timestamp
-  contract.
-- `users/{uid}`: the authenticated user may read only their own role document;
-  clients cannot create, update, or delete role documents.
-
-These rules are deployed to the assessment Firebase project. Deployment alone
-does not prove every allow/deny path, so rule behavior and the Manager → POS
-flow are included in the final manual verification checklist.
-
-## Firebase setup
-
-Firebase configuration **is now present** for project `plugin-pos-assessment`:
-
-- `apps/pos/lib/firebase_options.dart` (Web) — generated by FlutterFire CLI.
-- `apps/manager/lib/firebase_options.dart` plus `google-services.json` and
-  `GoogleService-Info.plist` (Android/iOS) — generated by FlutterFire CLI.
-- `.firebaserc` at the repository root.
-
-Do not regenerate these files; they are already wired into the apps. The
-project must remain on the no-cost **Spark** plan.
-
-The assessment project has Email/Password enabled, a manually seeded Manager
-user/role document, and the checked-in rules deployed. For a fresh Firebase
-project, repeat these manual steps once:
-
-1. Enable **Email/Password** authentication in Firebase Console →
-   Authentication → Sign-in method.
-2. Create the Manager auth user in Firebase Console → Authentication → Users.
-3. Create the `users/{uid}` document with `{ "role": "manager" }`.
-4. Deploy and test the rules, e.g. `firebase deploy --only firestore:rules`,
-   then verify public reads, anonymous-write rejection, and Manager writes.
-
-Credentials are never committed: no Manager password is stored in source, the
-README, or tests. Sign-in goes directly through Firebase Auth at runtime.
-
-## Setup
-
-Prerequisites:
-
-- [FVM](https://fvm.app/) 4 or later. The repository pins Flutter 3.44.9
-  (Dart 3.12.2) in `.fvmrc`.
-- Chrome for the POS web build.
-- Xcode or Android Studio for the Manager app.
-
-Install the pinned SDK and resolve the whole workspace from the repository
-root:
-
-```bash
-fvm install
-fvm flutter --version
-fvm flutter pub get
-fvm dart pub workspace list
-```
-
-Run the applications:
-
-```bash
-cd apps/pos && fvm flutter run -d chrome
-cd apps/manager && fvm flutter run
-```
-
-The POS (Web) connects to the live `plugin-pos-assessment` Firestore project and
-shows the real menu stream. The Manager app shows the login screen; sign in
-with the Manager credentials created above to reach the menu management screen.
-
-## Visual system and themes
-
-Both apps share the same restrained Material 3 design language, implemented
-**independently in each app** (no shared UI package):
-
-- **Dark theme** (preferred for demo screenshots): deep navy background
-  `#0B0F14`, surface `#121820`, elevated surface `#1E232B`, cyan primary
-  `#00BCD4`.
-- **Light theme** (parity): white background `#FFFFFF`, surface `#F5F7FA`,
-  cyan primary `#00BCD4`.
-- Shared semantic colors in both themes: success `#22C55E`, warning `#F59E0B`,
-  error `#EF4444`. Availability is always communicated with text/icon plus
-  color — never color alone.
-- Typography hierarchy from the mockups (H1 ≈ 32/40, H2 ≈ 24/32, body ≈
-  16/24, caption ≈ 12/16), a restrained 4/8/12/16/24/32 spacing scale, and
-  consistent corner radii (8 for fields/controls, 10–12 for cards/dialogs,
-  pill only for status badges).
-
-The Manager app is installed as **Plugin Manager** and the POS web app as
-**Plugin POS**. Launcher icons, favicons, and startup screens use the official
-Plug-In Promotions mark and wordmark on the product's deep-navy background.
-Master branding assets are kept in `assets/branding`; platform-specific sizes
-are generated with `flutter_launcher_icons` and `flutter_native_splash`, then
-checked in so builds do not depend on running either tool. The pre-sized
-`plugin_splash` assets keep the logo inside the iOS and Android 12 safe areas.
-
-To regenerate the Manager mobile assets after changing a master image:
-
-```sh
-cd apps/manager
-fvm dart run flutter_launcher_icons
-fvm dart run flutter_native_splash:create
-```
-
-### Choosing a theme
-
-- **POS**: use the theme control (System / Light / Dark) in the top header.
-- **Manager**: use the theme control on the login screen and in the menu
-  AppBar.
-
-Each app stores its own selection independently under the `theme_mode` key in
-`shared_preferences` (via the current `SharedPreferencesAsync` API). Allowed
-values are `system`, `light`, and `dark`; a missing or invalid stored value
-falls back to `system`. The persisted value is loaded before `runApp` to avoid
-a wrong-theme flash, and no business data or credentials are ever written to
-preferences.
-
-### Accessibility and usability highlights
-
-- Icon-only actions carry semantic labels and tooltips (theme, sign-out, edit,
-  remove, increment, decrement, password visibility).
-- Availability and warning/error states always include text and icons.
-- Practical controls provide ~44–48 logical-pixel touch targets.
-- Long names and categories truncate instead of overflowing.
-- Login is keyboard-friendly: Enter in the password field submits.
-- Manager editor and dialogs handle keyboard and small-screen insets safely.
-
-## Manager → Firestore → POS real-time demo flow
-
-1. Run the POS in Chrome and the Manager on a simulator/device.
-2. Sign in to the Manager with the created credentials.
-3. Add, edit, toggle availability, or delete an item in the Manager.
-4. The change appears on the POS immediately — no restart or refresh. Both apps
-  subscribe to the same Firestore `menu_items` stream; the Manager never
-  messages the POS directly.
+The repository uses a native Dart Pub workspace with one dependency graph and
+lockfile.
 
 ## Architecture
 
-The repository is a native Dart Pub workspace so both apps and shared packages
-use one dependency resolution and lockfile. `plugin_core` is a pure Dart
-boundary with no Flutter or Firebase imports; it also owns the domain-facing
-errors (`MenuRepositoryException`, `AuthRepositoryException`,
-`AuthFailureReason`) so future Cubits never depend on Firebase exception types.
-Firebase SDK code lives entirely in `plugin_firebase`:
+```text
+Manager app ── Firestore writes ──┐
+                                  ├── Firebase ── snapshot streams ── POS app
+POS app ───── public menu reads ──┘
 
-- `FirestoreMenuService` owns Firestore paths, snapshots, server timestamps,
-  and write maps; the repository consumes its stream of raw documents.
-- `MenuItemMapper` maps Firestore documents ↔ domain types with strict type
-  checks (malformed documents throw, never silently skipped or converted).
-- `FirestoreMenuRepository` implements `MenuRepository`, sorts client-side
-  (category, then name, then ID) and translates all errors to
-  `MenuRepositoryException`.
-- `FirebaseAuthService` wraps `FirebaseAuth` and maps `User` → `AuthUser`;
-  `FirebaseAuthRepository` implements `AuthRepository` and maps
-  `FirebaseAuthException` codes to `AuthFailureReason`.
+Both apps ──> plugin_core <── plugin_firebase
+```
 
-Services receive Firebase SDK instances via constructors. Each app accesses
-`FirebaseFirestore.instance` / `FirebaseAuth.instance` only in its composition
-root, never from widgets.
+`plugin_core` is a pure Dart package containing the shared menu models,
+validation, repository contracts, and domain errors. `plugin_firebase`
+implements those contracts using Firestore and Firebase Auth. Firebase SDK
+types remain outside widgets and shared domain code.
 
-## Tests
+Firestore is the source of truth for menu data. The cart remains local to the
+POS because order persistence is outside this assessment's scope. Constructor
+injection and Cubits keep UI state testable without a live Firebase project.
+
+## Firestore data
+
+Menu items are stored at `menu_items/{itemId}` with these fields:
+
+| Field | Type | Requirement |
+| --- | --- | --- |
+| `name` | string | Non-empty |
+| `priceCents` | integer | Greater than zero |
+| `category` | string | Non-empty |
+| `isAvailable` | boolean | Required |
+| `imageUrl` | string | Optional image URL |
+| `createdAt` | timestamp | Set on creation |
+| `updatedAt` | timestamp | Updated on writes |
+
+Manager roles are stored at `users/{uid}` with `role: "manager"`.
+
+The checked-in Firestore rules allow public menu reads and restrict menu writes
+to authenticated Manager users. Clients cannot create or change role
+documents.
+
+## Running the project
+
+### Prerequisites
+
+- FVM 4 or later.
+- Chrome for the POS application.
+- Xcode or Android Studio for the Manager application.
+
+The repository pins Flutter 3.44.9 and Dart 3.12.2 in `.fvmrc`.
 
 From the repository root:
+
+```bash
+fvm install
+fvm flutter pub get
+```
+
+Run the POS:
+
+```bash
+cd apps/pos
+fvm flutter run -d chrome
+```
+
+Run the Manager:
+
+```bash
+cd apps/manager
+fvm flutter run
+```
+
+Firebase configuration for the assessment project is included. To use a new
+Firebase project, configure both apps with FlutterFire, enable Email/Password
+authentication, create a Manager user, add its `users/{uid}` role document,
+and deploy `firestore.rules`.
+
+## Real-time demo flow
+
+1. Open the POS in Chrome and the Manager on a simulator or device.
+2. Sign in to the Manager.
+3. Create or edit an item and observe the POS update without refreshing.
+4. Toggle the item to sold out and observe its POS and cart state update.
+5. Delete the item and observe the POS update immediately.
+
+## Validation
+
+Run static analysis and tests from the repository root:
 
 ```bash
 fvm flutter analyze
@@ -241,59 +137,43 @@ fvm flutter test apps/pos/test apps/manager/test packages/plugin_firebase/test
 fvm dart test packages/plugin_core/test
 ```
 
-Build the web target with:
+Build the POS release target:
 
 ```bash
-cd apps/pos && fvm flutter build web --release
+cd apps/pos
+fvm flutter build web --release
 ```
 
-Current tests cover menu value semantics, input validation, exact price
-parsing, CartCubit operations/totals/reconciliation, Firestore mapping (valid,
-malformed, double/zero/negative price, write normalization), repository
-stream sorting and error translation, auth error mapping, MenuCubit
-loading/empty/failure/retry/close behavior, POS widget flows (add, sold-out
-controls, invalid-cart warning, empty-cart total), Manager flows (AuthCubit
-sign-in/failure/prevention/close, router redirects, ManagerMenuCubit pending
-toggles and feedback, editor validation/create/update/delete, and login/menu
-row/editor widget behavior), plus theme tests: preference
-missing/invalid/light/dark restore behavior, persistence of the exact allowed
-string, failure-safe startup, ThemeCubit mode changes and restore-after-recreate,
-MaterialApp receiving the theme mode, both themes exposing the expected palette
-colors, ThemeModeControl selection with tooltips/semantic labels, and
-visual-behavior widget assertions (long-text no overflow, availability
-text/icon states, missing-image placeholder, invalid-cart readability, narrow
-cart sheet, per-row pending toggle). All Firebase tests run against fakes — no
-live project or emulator is required.
+Tests cover shared validation and value semantics, Firestore mapping and error
+translation, authentication state, menu management, cart reconciliation,
+router guards, themes, and key POS/Manager widget flows.
 
-## Tradeoffs
+## Tradeoffs and deliberate scope
 
-- Clean scaffold instead of an imported enterprise starter whose sample REST,
-  cache, flavor, and release features are outside scope.
-- Native Pub workspaces avoid adding Melos solely for package management.
-- Malformed Firestore documents fail loudly with typed errors rather than being
-  silently skipped, so data problems surface during development.
-- Client-side menu sorting avoids composite Firestore indexes, which keeps the
-  snapshot query index-free (the menu is small).
-- Firebase rules are deployed; final manual verification still covers public
-  reads, rejected anonymous writes, and authenticated Manager writes.
-- Apps do not call Firebase singletons from widgets; service instances are
-  injected through constructors and cubits at the composition root.
-- The cart is deliberately local: orders are not persisted to Firestore, which
-  keeps the implementation focused on the required real-time menu control.
+- Menu sorting is performed client-side, avoiding a composite Firestore index
+  for this small dataset.
+- The POS cart is local and orders are not persisted.
+- Images use direct URLs; there is no upload or Firebase Storage workflow.
+- Payments, taxes, discounts, receipts, inventory, and multi-venue support are
+  intentionally excluded to keep the required workflow complete and focused.
+- Authentication is required only for the Manager; the POS menu is publicly
+  readable under the included security rules.
 
-## AI use
+## AI-assisted workflow
 
 This project was built through human-led, AI-assisted development. The product
 scope, architecture choices, visual direction, Firebase project setup, security
 configuration, and acceptance decisions were handled by the developer.
-ChatGPT helped explore the requirements and early UI direction; DeepSeek and
-Luna assisted with bounded implementation tasks; Codex helped plan, review,
-test, and refine the result. Source changes were inspected and adjusted before
-each commit; the final live workflow will be verified by the developer before
-submission.
+ChatGPT helped explore the requirements and early UI direction; 
+Codex and terminal coding harnesses, including CommandCode and Pi, assisted during 
+implementation, test development, and code review.
 
-## Future work
 
-Before submission, the remaining work is a final live verification pass and a
-short demo recording. Longer-term ideas will be considered only after the
-required assessment scope is complete.
+## What I would build next
+
+- Persist completed orders with transaction-safe totals and order history.
+- Add Firebase Storage-backed image uploads instead of external image URLs.
+- Add Firestore Emulator security-rule tests to CI.
+- Introduce venue scoping and role administration for multi-venue deployment.
+- Add payment, receipt, and printer integrations behind dedicated service
+  interfaces.
