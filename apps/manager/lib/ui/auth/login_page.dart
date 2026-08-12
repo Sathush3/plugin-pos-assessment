@@ -97,7 +97,7 @@ class _LoginFormState extends State<_LoginForm> {
         ),
         const SizedBox(height: 12),
         Text(
-          'PLUGIN POS Manager',
+          'Plugin Manager',
           textAlign: TextAlign.center,
           style: theme.textTheme.headlineSmall,
         ),

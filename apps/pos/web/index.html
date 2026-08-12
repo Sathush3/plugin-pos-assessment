@@ -18,21 +18,44 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="PLUGIN POS - point-of-sale menu and ordering for the Plug-In Promotions system.">
+  <meta name="description" content="Plugin POS - point-of-sale menu and ordering for the Plug-In Promotions system.">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="PLUGIN POS">
+  <meta name="apple-mobile-web-app-title" content="Plugin POS">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>PLUGIN POS</title>
+  <title>Plugin POS</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    html, body {
+      background: #0B0F14;
+      margin: 0;
+    }
+
+    #loading {
+      align-items: center;
+      background: #0B0F14;
+      display: flex;
+      inset: 0;
+      justify-content: center;
+      position: fixed;
+    }
+
+    #loading img {
+      height: auto;
+      width: min(260px, 56vw);
+    }
+  </style>
 </head>
 <body>
+  <div id="loading" role="status" aria-label="Loading Plugin POS">
+    <img src="plugin-wordmark.png" alt="Plug-In Promotions">
+  </div>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
@@ -41,6 +64,11 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      document.getElementById('loading')?.remove();
+    });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

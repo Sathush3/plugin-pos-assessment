@@ -61,7 +61,7 @@ class _ManagerAppState extends State<ManagerApp> {
       ],
       child: BlocBuilder<ThemeCubit, AppThemeMode>(
         builder: (context, mode) => MaterialApp.router(
-          title: 'PLUGIN POS Manager',
+          title: 'Plugin Manager',
           theme: ManagerTheme.light(),
           darkTheme: ManagerTheme.dark(),
           themeMode: mode.materialMode,

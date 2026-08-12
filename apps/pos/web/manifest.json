@@ -1,11 +1,11 @@
 {
-    "name": "PLUGIN POS",
-    "short_name": "PLUGIN POS",
+    "name": "Plugin POS",
+    "short_name": "Plugin POS",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0B0F14",
     "theme_color": "#0B0F14",
-    "description": "PLUGIN POS - point-of-sale menu and ordering for the Plug-In Promotions system.",
+    "description": "Plugin POS - point-of-sale menu and ordering for the Plug-In Promotions system.",
     "orientation": "landscape-primary",
     "prefer_related_applications": false,
     "icons": [

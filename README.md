@@ -159,6 +159,12 @@ Both apps share the same restrained Material 3 design language, implemented
   consistent corner radii (8 for fields/controls, 10–12 for cards/dialogs,
   pill only for status badges).
 
+The Manager app is installed as **Plugin Manager** and the POS web app as
+**Plugin POS**. Launcher icons, favicons, and startup screens use the official
+Plug-In Promotions mark and wordmark on the product's deep-navy background.
+Master branding assets are kept in `assets/branding`; platform-specific sizes
+are checked in so builds do not depend on an icon-generation tool.
+
 ### Choosing a theme
 
 - **POS**: use the theme control (System / Light / Dark) in the top header.

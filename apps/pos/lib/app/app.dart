@@ -28,7 +28,7 @@ class PosApp extends StatelessWidget {
       value: themeCubit,
       child: BlocBuilder<PosThemeCubit, AppThemeMode>(
         builder: (context, mode) => MaterialApp(
-          title: 'PLUGIN POS',
+          title: 'Plugin POS',
           theme: PosTheme.light(),
           darkTheme: PosTheme.dark(),
           themeMode: mode.materialMode,

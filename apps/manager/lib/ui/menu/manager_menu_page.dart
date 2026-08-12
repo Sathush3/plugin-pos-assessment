@@ -24,7 +24,7 @@ class ManagerMenuPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('PLUGIN POS Manager'),
+        title: const Text('Plugin Manager'),
         actions: [
           const ThemeModeControl(),
           IconButton(
