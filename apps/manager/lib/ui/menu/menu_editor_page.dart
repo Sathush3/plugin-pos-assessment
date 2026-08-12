@@ -81,106 +81,122 @@ class _MenuEditorPageState extends State<MenuEditorPage> {
     final isEditing = widget.itemId != null;
     return Scaffold(
       appBar: AppBar(title: Text(isEditing ? 'Edit Item' : 'Create Item')),
-      body: BlocBuilder<MenuEditorCubit, MenuEditorState>(
-        builder: (context, state) {
-          final submitting = state is MenuEditorSubmitting;
-          final fieldErrors = state is MenuEditorIdle
-              ? state.fieldErrors
-              : const MenuEditorFieldErrors();
+      body: SafeArea(
+        child: BlocBuilder<MenuEditorCubit, MenuEditorState>(
+          builder: (context, state) {
+            final submitting = state is MenuEditorSubmitting;
+            final fieldErrors = state is MenuEditorIdle
+                ? state.fieldErrors
+                : const MenuEditorFieldErrors();
 
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  controller: _nameController,
-                  enabled: !submitting,
-                  decoration: InputDecoration(
-                    labelText: 'Name',
-                    border: const OutlineInputBorder(),
-                    errorText: fieldErrors.name,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _priceController,
-                  enabled: !submitting,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: InputDecoration(
-                    labelText: 'Price (USD)',
-                    border: const OutlineInputBorder(),
-                    errorText: fieldErrors.price,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _categoryController,
-                  enabled: !submitting,
-                  decoration: InputDecoration(
-                    labelText: 'Category',
-                    border: const OutlineInputBorder(),
-                    errorText: fieldErrors.category,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _imageUrlController,
-                  enabled: !submitting,
-                  keyboardType: TextInputType.url,
-                  decoration: InputDecoration(
-                    labelText: 'Image URL (optional)',
-                    border: const OutlineInputBorder(),
-                    errorText: fieldErrors.imageUrl,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Available'),
-                  value: _isAvailable,
-                  onChanged: submitting
-                      ? null
-                      : (value) => setState(() => _isAvailable = value),
-                ),
-                if (state is MenuEditorFailure) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    state.message,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: _nameController,
+                    enabled: !submitting,
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                      labelText: 'Name',
+                      errorText: fieldErrors.name,
                     ),
                   ),
-                ],
-                const SizedBox(height: 24),
-                FilledButton(
-                  onPressed: submitting ? null : () => unawaited(_submit()),
-                  child: submitting
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(isEditing ? 'Save Changes' : 'Create Item'),
-                ),
-                if (isEditing) ...[
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _priceController,
+                    enabled: !submitting,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                      labelText: 'Price (USD)',
+                      errorText: fieldErrors.price,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _categoryController,
+                    enabled: !submitting,
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                      labelText: 'Category',
+                      errorText: fieldErrors.category,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _imageUrlController,
+                    enabled: !submitting,
+                    keyboardType: TextInputType.url,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => unawaited(_submit()),
+                    decoration: InputDecoration(
+                      labelText: 'Image URL (optional)',
+                      errorText: fieldErrors.imageUrl,
+                    ),
+                  ),
                   const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: submitting
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Available'),
+                    subtitle: Text(_isAvailable ? 'In stock' : 'Sold out'),
+                    value: _isAvailable,
+                    onChanged: submitting
                         ? null
-                        : () => unawaited(_confirmDelete()),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Theme.of(context).colorScheme.error,
-                    ),
-                    child: const Text('Delete Item'),
+                        : (value) => setState(() => _isAvailable = value),
                   ),
+                  if (state is MenuEditorFailure) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.error_outline,
+                          size: 18,
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            state.message,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 24),
+                  FilledButton(
+                    onPressed: submitting ? null : () => unawaited(_submit()),
+                    child: submitting
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(isEditing ? 'Save Changes' : 'Create Item'),
+                  ),
+                  if (isEditing) ...[
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: submitting
+                          ? null
+                          : () => unawaited(_confirmDelete()),
+                      style: TextButton.styleFrom(
+                        foregroundColor: Theme.of(context).colorScheme.error,
+                      ),
+                      child: const Text('Delete Item'),
+                    ),
+                  ],
                 ],
-              ],
-            ),
-          );
-        },
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -234,6 +250,7 @@ class _MenuEditorPageState extends State<MenuEditorPage> {
 
   Future<void> _confirmDelete() async {
     final name = _nameController.text.trim();
+    final scheme = Theme.of(context).colorScheme;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -250,7 +267,7 @@ class _MenuEditorPageState extends State<MenuEditorPage> {
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
+              backgroundColor: scheme.error,
             ),
             child: const Text('Delete'),
           ),

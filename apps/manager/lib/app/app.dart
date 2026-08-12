@@ -5,22 +5,27 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:manager/app/router.dart';
 import 'package:manager/ui/auth/auth_cubit.dart';
+import 'package:manager/ui/core/theme/app_theme.dart';
+import 'package:manager/ui/core/theme/theme_cubit.dart';
+import 'package:manager/ui/core/theme/theme_mode_enum.dart';
 import 'package:manager/ui/menu/manager_menu_cubit.dart';
 import 'package:plugin_core/plugin_core.dart';
 
 /// Root widget for the PLUGIN POS Manager app.
-/// Repositories are injected from the composition root; cubits are created and
-/// owned here via [BlocProvider]. The router reads auth state through the
-/// [AuthCubit] for redirects.
+///
+/// Provides the application repositories and state to the router and widget
+/// tree.
 class ManagerApp extends StatefulWidget {
   const ManagerApp({
     required this.authRepository,
     required this.menuRepository,
+    required this.themeCubit,
     super.key,
   });
 
   final AuthRepository authRepository;
   final MenuRepository menuRepository;
+  final ThemeCubit themeCubit;
 
   @override
   State<ManagerApp> createState() => _ManagerAppState();
@@ -48,18 +53,21 @@ class _ManagerAppState extends State<ManagerApp> {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
+        BlocProvider<ThemeCubit>.value(value: widget.themeCubit),
         BlocProvider<AuthCubit>.value(value: _authCubit),
         BlocProvider<ManagerMenuCubit>(
           create: (context) => ManagerMenuCubit(widget.menuRepository),
         ),
       ],
-      child: MaterialApp.router(
-        title: 'PLUGIN POS Manager',
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF00BCD4)),
-          useMaterial3: true,
+      child: BlocBuilder<ThemeCubit, AppThemeMode>(
+        builder: (context, mode) => MaterialApp.router(
+          title: 'PLUGIN POS Manager',
+          theme: ManagerTheme.light(),
+          darkTheme: ManagerTheme.dark(),
+          themeMode: mode.materialMode,
+          debugShowCheckedModeBanner: false,
+          routerConfig: _router,
         ),
-        routerConfig: _router,
       ),
     );
   }

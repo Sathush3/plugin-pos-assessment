@@ -5,9 +5,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:manager/ui/auth/auth_cubit.dart';
 import 'package:manager/ui/auth/auth_state.dart';
+import 'package:manager/ui/core/widgets/theme_mode_control.dart';
 
-/// Phone-friendly login screen: email, password with visibility toggle, and a
-/// guarded Sign In button. No registration, password reset, or social login.
+/// Phone-friendly Manager sign-in screen.
 class LoginPage extends StatelessWidget {
   const LoginPage({super.key});
 
@@ -16,6 +16,10 @@ class LoginPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: AppBar(
+        title: const Text('PLUG-IN PROMOTIONS'),
+        actions: const [ThemeModeControl()],
+      ),
       body: SafeArea(
         child: BlocBuilder<AuthCubit, AuthState>(
           builder: (context, state) {
@@ -80,6 +84,7 @@ class _LoginFormState extends State<_LoginForm> {
   Widget build(BuildContext context) {
     final state = widget.authState;
     final submitting = state is AuthSubmitting;
+    final theme = Theme.of(context);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -88,13 +93,13 @@ class _LoginFormState extends State<_LoginForm> {
         Icon(
           Icons.storefront,
           size: 48,
-          color: Theme.of(context).colorScheme.primary,
+          color: theme.colorScheme.primary,
         ),
         const SizedBox(height: 12),
         Text(
           'PLUGIN POS Manager',
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.headlineSmall,
+          style: theme.textTheme.headlineSmall,
         ),
         const SizedBox(height: 24),
         TextField(
@@ -105,7 +110,6 @@ class _LoginFormState extends State<_LoginForm> {
           textInputAction: TextInputAction.next,
           decoration: InputDecoration(
             labelText: 'Email',
-            border: const OutlineInputBorder(),
             errorText: _emailError,
           ),
         ),
@@ -118,7 +122,6 @@ class _LoginFormState extends State<_LoginForm> {
           onSubmitted: (_) => _submit(),
           decoration: InputDecoration(
             labelText: 'Password',
-            border: const OutlineInputBorder(),
             errorText: _passwordError,
             suffixIcon: IconButton(
               onPressed: () =>
@@ -157,25 +160,21 @@ class _ErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.errorContainer,
+        color: scheme.errorContainer,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         children: [
-          Icon(
-            Icons.error_outline,
-            color: Theme.of(context).colorScheme.onErrorContainer,
-          ),
+          Icon(Icons.error_outline, color: scheme.onErrorContainer),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               message,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onErrorContainer,
-              ),
+              style: TextStyle(color: scheme.onErrorContainer),
             ),
           ),
         ],

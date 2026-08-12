@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'package:pos/ui/core/widgets/theme_mode_control.dart';
 import 'package:pos/ui/menu/menu_cubit.dart';
 
-/// POS header: product title plus a clear live-stream status (text + icon +
-/// color).
+/// POS header with branding, live-stream status, and theme selection.
 class PosHeader extends StatelessWidget {
   const PosHeader({
     required this.status,
@@ -22,7 +22,6 @@ class PosHeader extends StatelessWidget {
     };
 
     return Material(
-      elevation: 2,
       child: Container(
         height: 56,
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -34,11 +33,15 @@ class PosHeader extends StatelessWidget {
               color: Theme.of(context).colorScheme.primary,
             ),
             const SizedBox(width: 8),
-            const Text(
-              'PLUGIN POS',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            const Flexible(
+              child: Text(
+                'PLUG-IN PROMOTIONS',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
             ),
-            const Spacer(),
+            const SizedBox(width: 12),
             Tooltip(
               message: 'Menu stream status',
               child: Row(
@@ -53,6 +56,8 @@ class PosHeader extends StatelessWidget {
                 ],
               ),
             ),
+            const SizedBox(width: 8),
+            const ThemeModeControl(),
           ],
         ),
       ),

@@ -1,8 +1,10 @@
-/// Formats integer cents as a USD currency string without floating-point
-/// arithmetic, e.g. 1299 -> `$12.99`.
-String formatCents(int cents) {
-  final whole = cents ~/ 100;
-  final fraction = cents % 100;
-  final fractionText = fraction.toString().padLeft(2, '0');
-  return '\$$whole.$fractionText';
-}
+import 'package:intl/intl.dart';
+
+/// Formats integer cents as USD, for example 1299 as `$12.99`.
+final NumberFormat _usd = NumberFormat.currency(
+  locale: 'en_US',
+  symbol: r'$',
+  decimalDigits: 2,
+);
+
+String formatCents(int cents) => _usd.format(cents / 100);

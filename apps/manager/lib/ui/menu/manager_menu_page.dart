@@ -5,6 +5,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:manager/ui/auth/auth_cubit.dart';
 import 'package:manager/ui/core/format_cents.dart';
+import 'package:manager/ui/core/widgets/app_empty_state.dart';
+import 'package:manager/ui/core/widgets/app_error_state.dart';
+import 'package:manager/ui/core/widgets/status_badge.dart';
+import 'package:manager/ui/core/widgets/theme_mode_control.dart';
 import 'package:manager/ui/menu/manager_menu_cubit.dart';
 import 'package:manager/ui/menu/manager_menu_state.dart';
 import 'package:plugin_core/plugin_core.dart';
@@ -22,6 +26,7 @@ class ManagerMenuPage extends StatelessWidget {
       appBar: AppBar(
         title: const Text('PLUGIN POS Manager'),
         actions: [
+          const ThemeModeControl(),
           IconButton(
             onPressed: () => context.read<AuthCubit>().signOut(),
             icon: const Icon(Icons.logout),
@@ -132,7 +137,6 @@ class _MenuRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final available = item.isAvailable;
-    final statusColor = available ? Colors.green : Colors.red;
 
     return InkWell(
       onTap: onEdit,
@@ -171,27 +175,7 @@ class _MenuRow extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        available
-                            ? Icons.check_circle_outline
-                            : Icons.cancel_outlined,
-                        size: 14,
-                        color: statusColor,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        available ? 'Available' : 'Sold out',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: statusColor,
-                        ),
-                      ),
-                    ],
-                  ),
+                  AvailabilityBadge(isAvailable: available),
                 ],
               ),
             ),
@@ -263,21 +247,12 @@ class _EmptyView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.menu_book_outlined, size: 48, color: Colors.grey),
-          const SizedBox(height: 12),
-          const Text('No menu items yet.'),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: onCreate,
-            icon: const Icon(Icons.add),
-            label: const Text('Create Item'),
-          ),
-        ],
-      ),
+    return AppEmptyState(
+      icon: Icons.menu_book_outlined,
+      title: 'No menu items yet.',
+      message: 'Create your first item to publish it to the POS.',
+      actionLabel: 'Create Item',
+      onAction: onCreate,
     );
   }
 }
@@ -289,21 +264,9 @@ class _FailureView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.cloud_off_outlined, size: 48, color: Colors.red),
-          const SizedBox(height: 12),
-          const Text('Unable to load the menu.'),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: onRetry,
-            icon: const Icon(Icons.refresh),
-            label: const Text('Retry'),
-          ),
-        ],
-      ),
+    return AppErrorState(
+      message: 'Unable to load the menu. Please try again.',
+      onRetry: onRetry,
     );
   }
 }

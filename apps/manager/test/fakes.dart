@@ -1,6 +1,37 @@
 import 'dart:async';
 
+import 'package:manager/ui/core/theme/theme_mode_enum.dart';
+import 'package:manager/ui/core/theme/theme_preferences.dart';
 import 'package:plugin_core/plugin_core.dart';
+
+/// In-memory [ThemePreferences] fake so widget tests never touch platform
+/// plugins. Stores the mode under the same `theme_mode` string contract.
+class FakeThemePreferences implements ThemePreferences {
+  FakeThemePreferences({String? initial})
+    : _store = <String, Object?>{
+        'theme_mode': initial,
+      };
+
+  final Map<String, Object?> _store;
+  int saveCount = 0;
+  Exception? saveError;
+
+  @override
+  Future<AppThemeMode> load() async {
+    final value = _store['theme_mode'];
+    return AppThemeMode.fromStorage(value is String ? value : null);
+  }
+
+  @override
+  Future<void> save(AppThemeMode mode) async {
+    final error = saveError;
+    if (error != null) {
+      throw error;
+    }
+    saveCount++;
+    _store['theme_mode'] = mode.storageValue;
+  }
+}
 
 /// Controllable fake [AuthRepository] driven by a broadcast stream.
 class FakeAuthRepository implements AuthRepository {

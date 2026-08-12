@@ -1,9 +1,8 @@
 /// Flutter package implementing the shared `plugin_core` repository contracts
 /// against Firebase (Firestore and Auth).
 ///
-/// Phase 2: local Firebase foundation — services, mappers, and repository
-/// implementations. No Firebase configuration is bundled; applications must
-/// provide generated Firebase options (e.g. via FlutterFire CLI) at startup.
+/// Provides services, mappers, and repository implementations. Firebase
+/// configuration stays in each application and is supplied during startup.
 library;
 
 export 'src/auth/repositories/firebase_auth_repository.dart';

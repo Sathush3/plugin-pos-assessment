@@ -2,7 +2,7 @@ import 'package:plugin_core/plugin_core.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('plugin_core exports the Phase 1 domain surface', () {
+  test('plugin_core exports its domain API', () {
     // Compile-time proof that the public API resolves from the package
     // entrypoint: models, validation, and contracts.
     const item = MenuItem(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:plugin_core/plugin_core.dart';
 
 import 'package:pos/ui/core/format_cents.dart';
+import 'package:pos/ui/core/widgets/status_badge.dart';
 
 /// One menu item card in the grid. Shows every required field: name, price,
 /// category, and availability (text + icon + color), plus a bounded thumbnail
@@ -61,7 +62,7 @@ class MenuItemCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                _AvailabilityBadge(isAvailable: item.isAvailable),
+                AvailabilityBadge(isAvailable: item.isAvailable),
                 const SizedBox(height: 8),
                 _OrderControl(
                   isAvailable: item.isAvailable,
@@ -130,43 +131,6 @@ class _ItemThumbnail extends StatelessWidget {
   }
 }
 
-class _AvailabilityBadge extends StatelessWidget {
-  const _AvailabilityBadge({required this.isAvailable});
-
-  final bool isAvailable;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = isAvailable ? Colors.green : Colors.red;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            isAvailable ? Icons.check_circle_outline : Icons.cancel_outlined,
-            size: 14,
-            color: color,
-          ),
-          const SizedBox(width: 4),
-          Text(
-            isAvailable ? 'Available' : 'Sold out',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: color,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _OrderControl extends StatelessWidget {
   const _OrderControl({
     required this.isAvailable,
@@ -186,6 +150,7 @@ class _OrderControl extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     if (!isAvailable) {
       return OutlinedButton.icon(
         onPressed: null,
@@ -227,7 +192,10 @@ class _OrderControl extends StatelessWidget {
         Text(
           formatCents(quantity * unitPriceCents),
           textAlign: TextAlign.center,
-          style: const TextStyle(fontWeight: FontWeight.w600),
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            color: scheme.primary,
+          ),
         ),
       ],
     );

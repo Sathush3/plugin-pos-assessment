@@ -6,9 +6,8 @@ import 'package:pos/ui/cart/cart_state.dart';
 
 /// Local cart state for the POS order.
 ///
-/// Deliberately has no knowledge of repositories or Firestore: the future
-/// presentation layer subscribes to the live menu and calls [reconcile] with
-/// each complete snapshot.
+/// This cubit remains independent of repositories and Firestore. The menu UI
+/// passes each complete live snapshot to [reconcile].
 class CartCubit extends Cubit<CartState> {
   CartCubit() : super(CartState());
 

@@ -1,12 +1,11 @@
 # PLUGIN POS — Monorepo
 
-> **Status: Phase 4 — Manager menu control implemented.** The POS vertical
-> slice (Phase 3) delivers the live ordering workflow. This phase adds the
-> authenticated **Manager** app: email/password login, auth-aware routing,
-> live menu management with availability toggles, and shared create/edit/delete
-> for menu items. Manager mutations propagate to the POS in real time through
-> the shared Firestore menu stream. Final visual-system polish and persistent
-> themes (Phase 5) are still to come.
+> **Status: Functional prototype.** The POS provides a live ordering workflow,
+> while the authenticated Manager app supports email/password login and live
+> menu creation, editing, deletion, and availability changes. Both apps use a
+> restrained Material 3 visual system with persistent System/Light/Dark theme
+> selection. Dark theme is the preferred demo presentation, matching Plug-In
+> Promotions branding.
 
 ## Purpose
 
@@ -15,7 +14,7 @@ job-assessment project. A phone **Manager** app edits a live menu; a web/tablet
 **POS** app displays that menu and builds local orders, updating in real time
 from Firestore.
 
-## Planned two-app architecture
+## Two-app architecture
 
 ```text
 Manager (Android/iOS) ──┐
@@ -82,9 +81,9 @@ The rules in `firestore.rules` implement:
 - `users/{uid}`: the authenticated user may read only their own role document;
   clients cannot create, update, or delete role documents.
 
-These rules are deployed to the assessment Firebase project. Their complete
-allow/deny behavior and the Manager → POS flow are verified in the later
-security/verification phase rather than claimed from deployment alone.
+These rules are deployed to the assessment Firebase project. Deployment alone
+does not prove every allow/deny path, so rule behavior and the Manager → POS
+flow are included in the final manual verification checklist.
 
 ## Firebase setup
 
@@ -138,6 +137,47 @@ The POS (Web) connects to the live `plugin-pos-assessment` Firestore project and
 shows the real menu stream. The Manager app shows the login screen; sign in
 with the Manager credentials created above to reach the menu management screen.
 
+## Visual system and themes
+
+Both apps share the same restrained Material 3 design language, implemented
+**independently in each app** (no shared UI package):
+
+- **Dark theme** (preferred for demo screenshots): deep navy background
+  `#0B0F14`, surface `#121820`, elevated surface `#1E232B`, cyan primary
+  `#00BCD4`.
+- **Light theme** (parity): white background `#FFFFFF`, surface `#F5F7FA`,
+  cyan primary `#00BCD4`.
+- Shared semantic colors in both themes: success `#22C55E`, warning `#F59E0B`,
+  error `#EF4444`. Availability is always communicated with text/icon plus
+  color — never color alone.
+- Typography hierarchy from the mockups (H1 ≈ 32/40, H2 ≈ 24/32, body ≈
+  16/24, caption ≈ 12/16), a restrained 4/8/12/16/24/32 spacing scale, and
+  consistent corner radii (8 for fields/controls, 10–12 for cards/dialogs,
+  pill only for status badges).
+
+### Choosing a theme
+
+- **POS**: use the theme control (System / Light / Dark) in the top header.
+- **Manager**: use the theme control on the login screen and in the menu
+  AppBar.
+
+Each app stores its own selection independently under the `theme_mode` key in
+`shared_preferences` (via the current `SharedPreferencesAsync` API). Allowed
+values are `system`, `light`, and `dark`; a missing or invalid stored value
+falls back to `system`. The persisted value is loaded before `runApp` to avoid
+a wrong-theme flash, and no business data or credentials are ever written to
+preferences.
+
+### Accessibility and usability highlights
+
+- Icon-only actions carry semantic labels and tooltips (theme, sign-out, edit,
+  remove, increment, decrement, password visibility).
+- Availability and warning/error states always include text and icons.
+- Practical controls provide ~44–48 logical-pixel touch targets.
+- Long names and categories truncate instead of overflowing.
+- Login is keyboard-friendly: Enter in the password field submits.
+- Manager editor and dialogs handle keyboard and small-screen insets safely.
+
 ## Manager → Firestore → POS real-time demo flow
 
 1. Run the POS in Chrome and the Manager on a simulator/device.
@@ -167,9 +207,9 @@ Firebase SDK code lives entirely in `plugin_firebase`:
   `FirebaseAuthRepository` implements `AuthRepository` and maps
   `FirebaseAuthException` codes to `AuthFailureReason`.
 
-Services receive Firebase SDK instances via constructors; apps will call
-`FirebaseFirestore.instance` / `FirebaseAuth.instance` only inside their own
-composition roots (a later phase), never from widgets.
+Services receive Firebase SDK instances via constructors. Each app accesses
+`FirebaseFirestore.instance` / `FirebaseAuth.instance` only in its composition
+root, never from widgets.
 
 ## Tests
 
@@ -192,11 +232,18 @@ parsing, CartCubit operations/totals/reconciliation, Firestore mapping (valid,
 malformed, double/zero/negative price, write normalization), repository
 stream sorting and error translation, auth error mapping, MenuCubit
 loading/empty/failure/retry/close behavior, POS widget flows (add, sold-out
-controls, invalid-cart warning, empty-cart total), and Manager flows (AuthCubit
+controls, invalid-cart warning, empty-cart total), Manager flows (AuthCubit
 sign-in/failure/prevention/close, router redirects, ManagerMenuCubit pending
 toggles and feedback, editor validation/create/update/delete, and login/menu
-row/editor widget behavior). All Firebase tests run against fakes — no live
-project or emulator is required.
+row/editor widget behavior), plus theme tests: preference
+missing/invalid/light/dark restore behavior, persistence of the exact allowed
+string, failure-safe startup, ThemeCubit mode changes and restore-after-recreate,
+MaterialApp receiving the theme mode, both themes exposing the expected palette
+colors, ThemeModeControl selection with tooltips/semantic labels, and
+visual-behavior widget assertions (long-text no overflow, availability
+text/icon states, missing-image placeholder, invalid-cart readability, narrow
+cart sheet, per-row pending toggle). All Firebase tests run against fakes — no
+live project or emulator is required.
 
 ## Tradeoffs
 
@@ -207,8 +254,8 @@ project or emulator is required.
   silently skipped, so data problems surface during development.
 - Client-side menu sorting avoids composite Firestore indexes, which keeps the
   snapshot query index-free (the menu is small).
-- Firebase rules are authored but not yet deployed or emulator-verified; this
-  is called out rather than claimed.
+- Firebase rules are deployed; final manual verification still covers public
+  reads, rejected anonymous writes, and authenticated Manager writes.
 - Apps do not call Firebase singletons from widgets; service instances are
   injected through constructors and cubits at the composition root.
 - The cart is deliberately local: orders are not persisted to Firestore, which
@@ -216,17 +263,17 @@ project or emulator is required.
 
 ## AI use
 
-AI tools are used as reviewed engineering assistants. ChatGPT supported initial
-requirements and UI exploration; Codex converted the specification into phased
-acceptance gates and reviewed the resulting workspace and business rules;
-DeepSeek generated the Phase 0 scaffold, the Phase 1 domain/cart
-implementation, the Phase 2 local Firebase foundation, the Phase 3 POS
-vertical slice, and the Phase 4 Manager menu control from bounded prompts.
-Commands and source changes are reviewed before each commit. This section will
-be updated as the workflow continues.
+This project was built through human-led, AI-assisted development. The product
+scope, architecture choices, visual direction, Firebase project setup, security
+configuration, and acceptance decisions were handled by the developer.
+ChatGPT helped explore the requirements and early UI direction; DeepSeek and
+Luna assisted with bounded implementation tasks; Codex helped plan, review,
+test, and refine the result. Source changes were inspected and adjusted before
+each commit; the final live workflow will be verified by the developer before
+submission.
 
 ## Future work
 
-The next phase applies the visual system, themes, and mockup parity, followed
-by final verification and submission. Longer-term ideas will be documented only
-after the required assessment scope is complete.
+Before submission, the remaining work is a final live verification pass and a
+short demo recording. Longer-term ideas will be considered only after the
+required assessment scope is complete.

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:manager/app/app.dart';
+import 'package:manager/ui/core/theme/theme_cubit.dart';
+import 'package:manager/ui/core/theme/theme_mode_enum.dart';
 import 'package:plugin_core/plugin_core.dart';
 
 import '../fakes.dart';
@@ -12,6 +14,17 @@ void main() {
     return materialApp.routerConfig! as GoRouter;
   }
 
+  Widget app({
+    required FakeAuthRepository authRepository,
+    required FakeMenuRepository menuRepository,
+  }) {
+    return ManagerApp(
+      authRepository: authRepository,
+      menuRepository: menuRepository,
+      themeCubit: ThemeCubit(FakeThemePreferences(), AppThemeMode.system),
+    );
+  }
+
   testWidgets('signed-out user on a protected route redirects to /login', (
     tester,
   ) async {
@@ -19,10 +32,7 @@ void main() {
     final menuRepository = FakeMenuRepository();
 
     await tester.pumpWidget(
-      ManagerApp(
-        authRepository: authRepository,
-        menuRepository: menuRepository,
-      ),
+      app(authRepository: authRepository, menuRepository: menuRepository),
     );
     // Let the initializing state resolve to signed out.
     authRepository.emitUser(null);
@@ -41,10 +51,7 @@ void main() {
     final menuRepository = FakeMenuRepository();
 
     await tester.pumpWidget(
-      ManagerApp(
-        authRepository: authRepository,
-        menuRepository: menuRepository,
-      ),
+      app(authRepository: authRepository, menuRepository: menuRepository),
     );
     authRepository.emitUser(const AuthUser(id: 'uid-1'));
     await tester.pump(const Duration(milliseconds: 50));
@@ -66,10 +73,7 @@ void main() {
     final menuRepository = FakeMenuRepository();
 
     await tester.pumpWidget(
-      ManagerApp(
-        authRepository: authRepository,
-        menuRepository: menuRepository,
-      ),
+      app(authRepository: authRepository, menuRepository: menuRepository),
     );
     authRepository.emitUser(const AuthUser(id: 'uid-1'));
     menuRepository.emitMenu(const []);
@@ -91,10 +95,7 @@ void main() {
     final menuRepository = FakeMenuRepository();
 
     await tester.pumpWidget(
-      ManagerApp(
-        authRepository: authRepository,
-        menuRepository: menuRepository,
-      ),
+      app(authRepository: authRepository, menuRepository: menuRepository),
     );
     // Keep the auth stream silent so the cubit stays initializing.
     await tester.pump(const Duration(milliseconds: 100));

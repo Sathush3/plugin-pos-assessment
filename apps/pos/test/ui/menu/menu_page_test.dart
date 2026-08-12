@@ -5,8 +5,43 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plugin_core/plugin_core.dart';
 import 'package:pos/ui/cart/cart_cubit.dart';
+import 'package:pos/ui/core/theme/app_theme.dart';
+import 'package:pos/ui/core/theme/theme_cubit.dart';
+import 'package:pos/ui/core/theme/theme_mode_enum.dart';
+import 'package:pos/ui/core/theme/theme_preferences.dart';
 import 'package:pos/ui/menu/menu_cubit.dart';
 import 'package:pos/ui/menu/menu_page.dart';
+
+/// In-memory preferences fake so widget tests never touch platform plugins.
+class FakePosThemePreferences implements ThemePreferences {
+  FakePosThemePreferences({this.initial = AppThemeMode.system});
+
+  AppThemeMode initial;
+  int saveCount = 0;
+
+  @override
+  Future<AppThemeMode> load() async => initial;
+
+  @override
+  Future<void> save(AppThemeMode mode) async {
+    saveCount++;
+    initial = mode;
+  }
+}
+
+/// ThemeCubit wired with an in-memory store, at the given mode.
+PosThemeCubit themeCubit([AppThemeMode mode = AppThemeMode.system]) {
+  return PosThemeCubit(FakePosThemePreferences(), mode);
+}
+
+/// Themed MaterialApp so the POS theme extensions are present in tests.
+Widget themedApp(Widget child) {
+  return MaterialApp(
+    theme: PosTheme.light(),
+    darkTheme: PosTheme.dark(),
+    home: child,
+  );
+}
 
 /// Fake repository emitting a fixed menu, used to drive the widget tree.
 class FakeMenuRepository implements MenuRepository {
@@ -68,12 +103,13 @@ const _soldOut = MenuItem(
 Widget buildApp(List<MenuItem> menu) {
   return MultiBlocProvider(
     providers: [
+      BlocProvider<PosThemeCubit>(create: (_) => themeCubit()),
       BlocProvider<MenuCubit>(
         create: (_) => MenuCubit(FakeMenuRepository(menu)),
       ),
       BlocProvider<CartCubit>(create: (_) => CartCubit()),
     ],
-    child: const MaterialApp(home: MenuPage()),
+    child: themedApp(const MenuPage()),
   );
 }
 
@@ -95,10 +131,11 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
+          BlocProvider<PosThemeCubit>(create: (_) => themeCubit()),
           BlocProvider<MenuCubit>(create: (_) => MenuCubit(repository)),
           BlocProvider<CartCubit>.value(value: cartCubit),
         ],
-        child: const MaterialApp(home: MenuPage()),
+        child: themedApp(const MenuPage()),
       ),
     );
 
@@ -186,6 +223,7 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
+          BlocProvider<PosThemeCubit>(create: (_) => themeCubit()),
           BlocProvider<MenuCubit>(
             create: (_) => MenuCubit(
               FakeMenuRepository(const [
@@ -201,7 +239,7 @@ void main() {
           ),
           BlocProvider<CartCubit>.value(value: cartCubit),
         ],
-        child: const MaterialApp(home: MenuPage()),
+        child: themedApp(const MenuPage()),
       ),
     );
     await tester.pumpAndSettle();

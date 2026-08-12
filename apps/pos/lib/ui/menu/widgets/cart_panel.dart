@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:pos/ui/cart/cart_state.dart';
 import 'package:pos/ui/core/format_cents.dart';
+import 'package:pos/ui/core/theme/app_colors.dart';
 
 /// The current-order panel: title + item count, empty state, warning banner,
 /// lines with quantity controls and remove, total, Clear Cart and Complete
@@ -27,6 +28,7 @@ class CartPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
     return ColoredBox(
       color: scheme.surface,
       child: Column(
@@ -38,12 +40,12 @@ class CartPanel extends StatelessWidget {
               children: [
                 Text(
                   'Current Order',
-                  style: Theme.of(context).textTheme.titleLarge,
+                  style: theme.textTheme.titleLarge,
                 ),
                 const SizedBox(width: 8),
                 Text(
                   state.isEmpty ? '' : '(${_itemCount()})',
-                  style: Theme.of(context).textTheme.titleMedium,
+                  style: theme.textTheme.titleMedium,
                 ),
               ],
             ),
@@ -89,7 +91,7 @@ class CartPanel extends StatelessWidget {
                     const Spacer(),
                     Text(
                       formatCents(state.totalCents),
-                      style: Theme.of(context).textTheme.titleLarge,
+                      style: theme.textTheme.titleLarge,
                     ),
                   ],
                 ),
@@ -101,6 +103,9 @@ class CartPanel extends StatelessWidget {
                 const SizedBox(height: 8),
                 TextButton(
                   onPressed: state.isEmpty ? null : onClear,
+                  style: TextButton.styleFrom(
+                    foregroundColor: scheme.error,
+                  ),
                   child: const Text('Clear Cart'),
                 ),
               ],
@@ -119,18 +124,23 @@ class _WarningBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).extension<AppColors>()!;
     return Container(
-      color: const Color(0xFFF59E0B).withValues(alpha: 0.15),
+      color: colors.warningContainer,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: const Row(
+      child: Row(
         children: [
-          Icon(Icons.warning_amber_rounded, color: Color(0xFFB45309), size: 20),
-          SizedBox(width: 8),
+          Icon(
+            Icons.warning_amber_rounded,
+            color: colors.warning,
+            size: 20,
+          ),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               'Some items are unavailable. '
               'Remove them before completing the order.',
-              style: TextStyle(color: Color(0xFFB45309)),
+              style: TextStyle(color: colors.onWarningContainer),
             ),
           ),
         ],
@@ -144,15 +154,27 @@ class _EmptyCart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.shopping_cart_outlined, size: 40, color: Colors.grey),
-          SizedBox(height: 8),
-          Text('No items yet', style: TextStyle(fontWeight: FontWeight.w600)),
-          SizedBox(height: 4),
-          Text('Select a menu item to start an order.'),
+          Icon(
+            Icons.shopping_cart_outlined,
+            size: 40,
+            color: scheme.onSurfaceVariant,
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'No items yet',
+            style: TextStyle(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Select a menu item to start an order.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: scheme.onSurfaceVariant),
+          ),
         ],
       ),
     );
@@ -184,8 +206,10 @@ class _CartLineTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final invalid = isDeleted || isSoldOut;
     final invalidLabel = isDeleted ? 'Deleted' : 'Sold out';
+    final invalidColor = scheme.error;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
@@ -208,14 +232,14 @@ class _CartLineTile extends StatelessWidget {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.red.withValues(alpha: 0.12),
+                    color: scheme.errorContainer,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     invalidLabel,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
-                      color: Colors.red,
+                      color: invalidColor,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -236,7 +260,10 @@ class _CartLineTile extends StatelessWidget {
                 tooltip: 'Decrease quantity',
                 visualDensity: VisualDensity.compact,
               ),
-              Text('$quantity'),
+              Semantics(
+                label: 'Quantity: $quantity',
+                child: Text('$quantity'),
+              ),
               IconButton(
                 onPressed: invalid ? null : onIncrement,
                 icon: const Icon(Icons.add_circle_outline),

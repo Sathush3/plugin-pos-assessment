@@ -1,8 +1,8 @@
 /// Pure Dart shared domain for the Plug-In Promotions POS system.
 ///
-/// Phase 2: shared menu domain (models, validation, price parsing, repository
-/// contracts), the auth contract, and domain-facing repository errors. This
-/// package intentionally has no Flutter or Firebase dependencies.
+/// Contains menu models, validation, price parsing, repository contracts, the
+/// authentication contract, and domain-facing errors. This package has no
+/// Flutter or Firebase dependencies.
 library;
 
 export 'src/auth/models/auth_user.dart';

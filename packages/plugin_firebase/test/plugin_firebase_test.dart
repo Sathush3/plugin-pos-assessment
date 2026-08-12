@@ -3,7 +3,7 @@ import 'package:plugin_core/plugin_core.dart';
 import 'package:plugin_firebase/plugin_firebase.dart';
 
 void main() {
-  test('plugin_firebase exports the Phase 2 Firebase surface', () {
+  test('plugin_firebase exports its Firebase API', () {
     // Compile-time proof that the public API resolves: services, mapper,
     // repositories, and the firestore document model.
     expect(const MenuItemMapper(), isNotNull);

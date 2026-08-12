@@ -7,6 +7,8 @@ import 'package:plugin_core/plugin_core.dart';
 import 'package:pos/ui/cart/cart_cubit.dart';
 import 'package:pos/ui/cart/cart_state.dart';
 import 'package:pos/ui/core/format_cents.dart';
+import 'package:pos/ui/core/widgets/app_empty_state.dart';
+import 'package:pos/ui/core/widgets/app_error_state.dart';
 import 'package:pos/ui/menu/menu_cubit.dart';
 import 'package:pos/ui/menu/widgets/cart_panel.dart';
 import 'package:pos/ui/menu/widgets/category_rail.dart';
@@ -157,7 +159,10 @@ class _MenuGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) {
-      return Center(child: Text(emptyMessage));
+      return AppEmptyState(
+        icon: Icons.menu_book_outlined,
+        title: emptyMessage,
+      );
     }
     return GridView.builder(
       padding: const EdgeInsets.all(16),
@@ -342,27 +347,9 @@ class _FailureView extends StatelessWidget {
       children: [
         const PosHeader(status: MenuFailure('')),
         Expanded(
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.cloud_off_outlined,
-                  size: 48,
-                  color: Colors.red,
-                ),
-                const SizedBox(height: 12),
-                const Text('Unable to load the menu.'),
-                const SizedBox(height: 4),
-                const Text('Please try again.'),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: onRetry,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Retry'),
-                ),
-              ],
-            ),
+          child: AppErrorState(
+            message: 'Unable to load the menu.\nPlease try again.',
+            onRetry: onRetry,
           ),
         ),
       ],

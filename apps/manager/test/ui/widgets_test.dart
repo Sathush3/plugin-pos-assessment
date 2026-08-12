@@ -6,6 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:manager/app/app.dart';
 import 'package:manager/ui/auth/auth_cubit.dart';
+import 'package:manager/ui/core/theme/app_theme.dart';
+import 'package:manager/ui/core/theme/theme_cubit.dart';
+import 'package:manager/ui/core/theme/theme_mode_enum.dart';
 import 'package:manager/ui/menu/manager_menu_cubit.dart';
 import 'package:manager/ui/menu/manager_menu_page.dart';
 import 'package:manager/ui/menu/menu_editor_cubit.dart';
@@ -25,6 +28,10 @@ void main() {
         ManagerApp(
           authRepository: authRepository,
           menuRepository: menuRepository,
+          themeCubit: ThemeCubit(
+            FakeThemePreferences(),
+            AppThemeMode.system,
+          ),
         ),
       );
       authRepository.emitUser(null);
@@ -44,8 +51,14 @@ void main() {
       FakeMenuRepository menuRepository,
       AuthCubit authCubit,
     ) {
+      final themeCubit = ThemeCubit(
+        FakeThemePreferences(),
+        AppThemeMode.system,
+      );
+      addTearDown(themeCubit.close);
       return MultiBlocProvider(
         providers: [
+          BlocProvider<ThemeCubit>.value(value: themeCubit),
           BlocProvider<AuthCubit>.value(value: authCubit),
           BlocProvider<ManagerMenuCubit>(
             create: (_) => ManagerMenuCubit(menuRepository),
@@ -54,7 +67,11 @@ void main() {
             create: (_) => MenuEditorCubit(menuRepository),
           ),
         ],
-        child: const MaterialApp(home: ManagerMenuPage()),
+        child: MaterialApp(
+          theme: ManagerTheme.light(),
+          darkTheme: ManagerTheme.dark(),
+          home: const ManagerMenuPage(),
+        ),
       );
     }
 
@@ -140,14 +157,22 @@ void main() {
           ),
         ],
       );
+      final themeCubit = ThemeCubit(
+        FakeThemePreferences(),
+        AppThemeMode.system,
+      );
+      addTearDown(themeCubit.close);
       return MultiBlocProvider(
         providers: [
+          BlocProvider<ThemeCubit>.value(value: themeCubit),
           BlocProvider<ManagerMenuCubit>.value(value: menuCubit),
           BlocProvider<MenuEditorCubit>(
             create: (_) => MenuEditorCubit(menuRepository),
           ),
         ],
         child: MaterialApp.router(
+          theme: ManagerTheme.light(),
+          darkTheme: ManagerTheme.dark(),
           routerConfig: router,
         ),
       );
@@ -249,16 +274,26 @@ void main() {
       addTearDown(authCubit.close);
       final menuCubit = ManagerMenuCubit(repository);
       addTearDown(menuCubit.close);
+      final themeCubit = ThemeCubit(
+        FakeThemePreferences(),
+        AppThemeMode.system,
+      );
+      addTearDown(themeCubit.close);
       await tester.pumpWidget(
         MultiBlocProvider(
           providers: [
+            BlocProvider<ThemeCubit>.value(value: themeCubit),
             BlocProvider<AuthCubit>.value(value: authCubit),
             BlocProvider<ManagerMenuCubit>.value(value: menuCubit),
             BlocProvider<MenuEditorCubit>(
               create: (_) => MenuEditorCubit(repository),
             ),
           ],
-          child: const MaterialApp(home: ManagerMenuPage()),
+          child: MaterialApp(
+            theme: ManagerTheme.light(),
+            darkTheme: ManagerTheme.dark(),
+            home: const ManagerMenuPage(),
+          ),
         ),
       );
       repository.emitMenu([item('a')]);

@@ -56,7 +56,7 @@ class _CategoryButton extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Material(
-        color: selected ? scheme.primaryContainer : Colors.transparent,
+        color: selected ? scheme.primary : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
         child: InkWell(
           onTap: onTap,
@@ -69,7 +69,7 @@ class _CategoryButton extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-                color: selected ? scheme.onPrimaryContainer : scheme.onSurface,
+                color: selected ? scheme.onPrimary : scheme.onSurface,
               ),
             ),
           ),
