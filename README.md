@@ -163,7 +163,17 @@ The Manager app is installed as **Plugin Manager** and the POS web app as
 **Plugin POS**. Launcher icons, favicons, and startup screens use the official
 Plug-In Promotions mark and wordmark on the product's deep-navy background.
 Master branding assets are kept in `assets/branding`; platform-specific sizes
-are checked in so builds do not depend on an icon-generation tool.
+are generated with `flutter_launcher_icons` and `flutter_native_splash`, then
+checked in so builds do not depend on running either tool. The pre-sized
+`plugin_splash` assets keep the logo inside the iOS and Android 12 safe areas.
+
+To regenerate the Manager mobile assets after changing a master image:
+
+```sh
+cd apps/manager
+fvm dart run flutter_launcher_icons
+fvm dart run flutter_native_splash:create
+```
 
 ### Choosing a theme
 
