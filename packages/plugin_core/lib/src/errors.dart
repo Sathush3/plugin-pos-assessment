@@ -1,22 +1,37 @@
 /// Domain-facing exceptions for repository operations.
 ///
-/// These exist so future Cubits and UI never depend on Firebase exception
-/// types or error codes. Technical causes may be retained on the exception for
-/// debug logging, but must never be shown directly to users.
+/// Keeps Firebase exception types and error codes outside application state and
+/// presentation code.
 library;
 
 /// Thrown for menu data failures at the repository boundary.
 class MenuRepositoryException implements Exception {
-  const MenuRepositoryException(this.message, {this.cause});
+  const MenuRepositoryException(
+    this.message, {
+    this.reason = MenuFailureReason.unknown,
+    this.cause,
+  });
 
   /// Short, domain-level description of the failure.
   final String message;
+
+  /// Presentation-relevant failure category.
+  final MenuFailureReason reason;
 
   /// Original technical error, retained for debug logging only.
   final Object? cause;
 
   @override
   String toString() => 'MenuRepositoryException: $message';
+}
+
+/// Categories that affect how a menu failure is presented.
+enum MenuFailureReason {
+  /// The signed-in account is not allowed to modify the menu.
+  permissionDenied,
+
+  /// Any failure without a more specific presentation behavior.
+  unknown,
 }
 
 /// Thrown for authentication failures at the repository boundary.

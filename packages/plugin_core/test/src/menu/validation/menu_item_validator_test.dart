@@ -186,5 +186,24 @@ void main() {
       expect(result.isValid, isFalse);
       expect(result.imageUrlError, isNotNull);
     });
+
+    test('rejects an HTML page URL', () {
+      final result = validator.validate(
+        validInput().copyWith(
+          imageUrl: 'https://example.com/products/burger.html',
+        ),
+      );
+      expect(result.isValid, isFalse);
+      expect(result.imageUrlError, contains('direct image'));
+    });
+
+    test('accepts an image extension before query parameters', () {
+      final result = validator.validate(
+        validInput().copyWith(
+          imageUrl: 'https://example.com/burger.jpg?w=740&q=80',
+        ),
+      );
+      expect(result.isValid, isTrue);
+    });
   });
 }

@@ -13,6 +13,7 @@ import 'package:manager/ui/menu/manager_menu_cubit.dart';
 import 'package:manager/ui/menu/manager_menu_page.dart';
 import 'package:manager/ui/menu/menu_editor_cubit.dart';
 import 'package:manager/ui/menu/menu_editor_page.dart';
+import 'package:plugin_core/plugin_core.dart';
 
 import '../fakes.dart';
 
@@ -126,6 +127,39 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Classic Burger'), findsNothing);
       expect(find.text('Fresh Lemonade'), findsOneWidget);
+    });
+
+    testWidgets('repeated availability failures each show feedback', (
+      tester,
+    ) async {
+      final repository = FakeMenuRepository()
+        ..availabilityError = const MenuRepositoryException('fail');
+      final authCubit = AuthCubit(FakeAuthRepository());
+      addTearDown(authCubit.close);
+      await tester.pumpWidget(buildMenuApp(repository, authCubit));
+
+      repository.emitMenu([item('a')]);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Could not update this item. Please try again.'),
+        findsOneWidget,
+      );
+
+      final messenger = tester.state<ScaffoldMessengerState>(
+        find.byType(ScaffoldMessenger),
+      );
+      messenger.hideCurrentSnackBar();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Could not update this item. Please try again.'),
+        findsOneWidget,
+      );
     });
   });
 

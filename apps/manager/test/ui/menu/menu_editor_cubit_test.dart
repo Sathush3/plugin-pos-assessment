@@ -113,5 +113,22 @@ void main() {
       );
       await cubit.close();
     });
+
+    test('permission failure explains that the account lacks access', () async {
+      final repository = FakeMenuRepository()
+        ..createError = const MenuRepositoryException(
+          'You do not have permission to manage menu items.',
+          reason: MenuFailureReason.permissionDenied,
+        );
+      final cubit = MenuEditorCubit(repository);
+
+      final ok = await cubit.create(validInput());
+      expect(ok, isFalse);
+      expect(
+        (cubit.state as MenuEditorFailure).message,
+        'You do not have permission to manage menu items.',
+      );
+      await cubit.close();
+    });
   });
 }

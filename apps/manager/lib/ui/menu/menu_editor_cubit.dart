@@ -44,10 +44,10 @@ class MenuEditorCubit extends Cubit<MenuEditorState> {
       _submitting = false;
       emit(const MenuEditorIdle());
       return true;
-    } on MenuRepositoryException {
+    } on MenuRepositoryException catch (error) {
       _submitting = false;
       emit(
-        const MenuEditorFailure('Could not save this item. Please try again.'),
+        MenuEditorFailure(_failureMessage(error, 'save')),
       );
       return false;
     }
@@ -65,10 +65,10 @@ class MenuEditorCubit extends Cubit<MenuEditorState> {
       _submitting = false;
       emit(const MenuEditorIdle());
       return true;
-    } on MenuRepositoryException {
+    } on MenuRepositoryException catch (error) {
       _submitting = false;
       emit(
-        const MenuEditorFailure('Could not save this item. Please try again.'),
+        MenuEditorFailure(_failureMessage(error, 'save')),
       );
       return false;
     }
@@ -86,14 +86,19 @@ class MenuEditorCubit extends Cubit<MenuEditorState> {
       _submitting = false;
       emit(const MenuEditorIdle());
       return true;
-    } on MenuRepositoryException {
+    } on MenuRepositoryException catch (error) {
       _submitting = false;
       emit(
-        const MenuEditorFailure(
-          'Could not delete this item. Please try again.',
-        ),
+        MenuEditorFailure(_failureMessage(error, 'delete')),
       );
       return false;
     }
+  }
+
+  String _failureMessage(MenuRepositoryException error, String operation) {
+    if (error.reason == MenuFailureReason.permissionDenied) {
+      return error.message;
+    }
+    return 'Could not $operation this item. Please try again.';
   }
 }

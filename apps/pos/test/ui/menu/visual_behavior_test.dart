@@ -71,6 +71,15 @@ const _soldOutLong = MenuItem(
   isAvailable: false,
 );
 
+const _itemWithImage = MenuItem(
+  id: 'image',
+  name: 'Burger',
+  priceCents: 899,
+  category: 'Burgers',
+  isAvailable: true,
+  imageUrl: 'https://example.com/burger.jpg',
+);
+
 Widget _app(List<MenuItem> menu) {
   return MultiBlocProvider(
     providers: [
@@ -137,6 +146,21 @@ void main() {
       // The no-image item shows the restaurant placeholder icon.
       expect(find.byIcon(Icons.restaurant_menu), findsWidgets);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('network images can fall back to an HTML element on web', (
+      tester,
+    ) async {
+      _useSize(tester, const Size(1200, 800));
+      await tester.pumpWidget(_app([_itemWithImage]));
+      await tester.pump();
+
+      final image = tester.widget<Image>(find.byType(Image));
+      final provider = image.image as NetworkImage;
+      expect(
+        provider.webHtmlElementStrategy,
+        WebHtmlElementStrategy.fallback,
+      );
     });
 
     testWidgets('invalid cart keeps readable warning and disabled complete', (

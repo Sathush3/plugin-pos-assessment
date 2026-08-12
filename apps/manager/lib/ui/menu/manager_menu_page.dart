@@ -39,7 +39,16 @@ class ManagerMenuPage extends StatelessWidget {
         tooltip: 'Create item',
         child: const Icon(Icons.add),
       ),
-      body: BlocBuilder<ManagerMenuCubit, ManagerMenuState>(
+      body: BlocConsumer<ManagerMenuCubit, ManagerMenuState>(
+        listenWhen: (previous, current) =>
+            current is ManagerMenuLoaded && current.message != null,
+        listener: (context, state) {
+          final message = (state as ManagerMenuLoaded).message!;
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(message)));
+          context.read<ManagerMenuCubit>().clearFeedback();
+        },
         builder: (context, state) {
           return switch (state) {
             ManagerMenuLoading() => const Center(
@@ -62,7 +71,7 @@ class ManagerMenuPage extends StatelessWidget {
   }
 }
 
-class _MenuList extends StatefulWidget {
+class _MenuList extends StatelessWidget {
   const _MenuList({
     required this.state,
     required this.onToggle,
@@ -74,46 +83,25 @@ class _MenuList extends StatefulWidget {
   final ValueChanged<String> onEdit;
 
   @override
-  State<_MenuList> createState() => _MenuListState();
-}
-
-class _MenuListState extends State<_MenuList> {
-  String? _lastShownMessage;
-
-  @override
   Widget build(BuildContext context) {
-    final message = widget.state.message;
-    if (message != null && message != _lastShownMessage) {
-      _lastShownMessage = message;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) {
-          return;
-        }
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(message)));
-        context.read<ManagerMenuCubit>().clearFeedback();
-      });
-    }
-
-    if (widget.state.isEmpty) {
+    if (state.isEmpty) {
       return _EmptyView(
         onCreate: () => context.push('/menu/new'),
       );
     }
 
-    final pendingIds = widget.state.pendingAvailabilityIds;
+    final pendingIds = state.pendingAvailabilityIds;
     return ListView.separated(
       padding: const EdgeInsets.only(bottom: 88),
-      itemCount: widget.state.items.length,
+      itemCount: state.items.length,
       separatorBuilder: (_, _) => const Divider(height: 1),
       itemBuilder: (context, index) {
-        final item = widget.state.items[index];
+        final item = state.items[index];
         return _MenuRow(
           item: item,
           isPending: pendingIds.contains(item.id),
-          onToggle: () => widget.onToggle(item.id),
-          onEdit: () => widget.onEdit(item.id),
+          onToggle: () => onToggle(item.id),
+          onEdit: () => onEdit(item.id),
         );
       },
     );
@@ -232,6 +220,7 @@ class _Thumbnail extends StatelessWidget {
         width: 56,
         height: 56,
         fit: BoxFit.cover,
+        webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
         loadingBuilder: (context, child, progress) =>
             progress == null ? child : placeholder,
         errorBuilder: (context, error, stackTrace) => placeholder,

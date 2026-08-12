@@ -61,7 +61,7 @@ menu_items/{itemId}
 | priceCents  | integer   | required, > 0                           |
 | category    | string    | required, non-empty                     |
 | isAvailable | boolean   | required                                |
-| imageUrl    | string    | optional; omitted from writes when empty|
+| imageUrl    | string    | optional direct image URL (`jpg`, `jpeg`, `png`, `webp`, or `gif`); omitted when empty |
 | createdAt   | timestamp | server timestamp, set on create only    |
 | updatedAt   | timestamp | server timestamp, refreshed on update   |
 

@@ -103,6 +103,7 @@ class _ItemThumbnail extends StatelessWidget {
           : Image.network(
               imageUrl!,
               fit: BoxFit.cover,
+              webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
               loadingBuilder: (context, child, progress) {
                 if (progress == null) {
                   return child;

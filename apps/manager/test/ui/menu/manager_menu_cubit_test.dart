@@ -138,6 +138,24 @@ void main() {
       await cubit.close();
     });
 
+    test('permission failure explains that the account lacks access', () async {
+      final repository = FakeMenuRepository()
+        ..availabilityError = const MenuRepositoryException(
+          'You do not have permission to manage menu items.',
+          reason: MenuFailureReason.permissionDenied,
+        );
+      final cubit = ManagerMenuCubit(repository);
+      repository.emitMenu([item('a')]);
+      await Future<void>.delayed(Duration.zero);
+
+      await cubit.toggleAvailability('a');
+      expect(
+        (cubit.state as ManagerMenuLoaded).message,
+        'You do not have permission to manage menu items.',
+      );
+      await cubit.close();
+    });
+
     test('clearFeedback clears the one-shot message', () async {
       final repository = FakeMenuRepository();
       final cubit = ManagerMenuCubit(repository);

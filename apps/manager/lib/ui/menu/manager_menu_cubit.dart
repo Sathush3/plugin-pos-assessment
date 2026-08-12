@@ -108,7 +108,7 @@ class ManagerMenuCubit extends Cubit<ManagerMenuState> {
           ),
         );
       }
-    } on MenuRepositoryException {
+    } on MenuRepositoryException catch (error) {
       if (_disposed) {
         return;
       }
@@ -118,7 +118,9 @@ class ManagerMenuCubit extends Cubit<ManagerMenuState> {
           latest.copyWith(
             pendingAvailabilityIds: {...latest.pendingAvailabilityIds}
               ..remove(itemId),
-            message: 'Could not update this item. Please try again.',
+            message: error.reason == MenuFailureReason.permissionDenied
+                ? error.message
+                : 'Could not update this item. Please try again.',
           ),
         );
       }

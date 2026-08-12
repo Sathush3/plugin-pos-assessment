@@ -8,7 +8,7 @@ import 'package:plugin_firebase/plugin_firebase.dart';
 /// Minimal fake service so the repository is testable without Firebase.
 class FakeMenuService implements FirestoreMenuService {
   FakeMenuService({Stream<List<FirestoreMenuDocument>>? watchStream})
-      : watchStream = watchStream ?? const Stream.empty();
+    : watchStream = watchStream ?? const Stream.empty();
 
   final Stream<List<FirestoreMenuDocument>> watchStream;
   final creates = <MenuItemInput>[];
@@ -181,35 +181,37 @@ void main() {
       );
     });
 
-    test('an asynchronous service stream error becomes a typed error',
-        () async {
-      final service = FakeMenuService(
-        watchStream: Stream<List<FirestoreMenuDocument>>.error(
-          StateError('stream exploded'),
-        ),
-      );
-      final repository = FirestoreMenuRepository(service, mapper);
-
-      expect(
-        () => repository.watchMenu().first,
-        throwsA(
-          isA<MenuRepositoryException>().having(
-            (e) => e.cause,
-            'cause',
-            isA<StateError>(),
+    test(
+      'an asynchronous service stream error becomes a typed error',
+      () async {
+        final service = FakeMenuService(
+          watchStream: Stream<List<FirestoreMenuDocument>>.error(
+            StateError('stream exploded'),
           ),
-        ),
-      );
-    });
+        );
+        final repository = FirestoreMenuRepository(service, mapper);
+
+        expect(
+          () => repository.watchMenu().first,
+          throwsA(
+            isA<MenuRepositoryException>().having(
+              (e) => e.cause,
+              'cause',
+              isA<StateError>(),
+            ),
+          ),
+        );
+      },
+    );
   });
 
   group('FirestoreMenuRepository writes', () {
     MenuItemInput input() => const MenuItemInput(
-          name: 'Lemonade',
-          priceCents: 299,
-          category: 'Drinks',
-          isAvailable: true,
-        );
+      name: 'Lemonade',
+      priceCents: 299,
+      category: 'Drinks',
+      isAvailable: true,
+    );
 
     test('create forwards the normalized input', () async {
       final service = FakeMenuService();
@@ -256,6 +258,32 @@ void main() {
       expect(
         () => repo.createMenuItem(input()),
         throwsA(isA<MenuRepositoryException>()),
+      );
+    });
+
+    test('permission-denied becomes a presentation-safe reason', () async {
+      final service = FakeMenuService()
+        ..createError = FirebaseException(
+          plugin: 'cloud_firestore',
+          code: 'permission-denied',
+        );
+      final repo = FirestoreMenuRepository(service, mapper);
+
+      await expectLater(
+        repo.createMenuItem(input()),
+        throwsA(
+          isA<MenuRepositoryException>()
+              .having(
+                (error) => error.reason,
+                'reason',
+                MenuFailureReason.permissionDenied,
+              )
+              .having(
+                (error) => error.message,
+                'message',
+                'You do not have permission to manage menu items.',
+              ),
+        ),
       );
     });
   });

@@ -21,29 +21,32 @@ class FirestoreMenuRepository implements MenuRepository {
   /// malformed documents surface as errors rather than being skipped.
   @override
   Stream<List<MenuItem>> watchMenu() {
-    return _service.watchMenu().map((documents) {
-      final items = <MenuItem>[];
-      for (final document in documents) {
-        try {
-          items.add(_mapper.toMenuItem(document));
-        } on MenuMappingException catch (error) {
+    return _service
+        .watchMenu()
+        .map((documents) {
+          final items = <MenuItem>[];
+          for (final document in documents) {
+            try {
+              items.add(_mapper.toMenuItem(document));
+            } on MenuMappingException catch (error) {
+              throw MenuRepositoryException(
+                'A menu document could not be read.',
+                cause: error,
+              );
+            }
+          }
+          _sortItems(items);
+          return items;
+        })
+        .handleError((Object error) {
+          if (error is MenuRepositoryException) {
+            throw error;
+          }
           throw MenuRepositoryException(
-            'A menu document could not be read.',
+            'Unable to load the menu.',
             cause: error,
           );
-        }
-      }
-      _sortItems(items);
-      return items;
-    }).handleError((Object error) {
-      if (error is MenuRepositoryException) {
-        throw error;
-      }
-      throw MenuRepositoryException(
-        'Unable to load the menu.',
-        cause: error,
-      );
-    });
+        });
   }
 
   @override
@@ -51,10 +54,7 @@ class FirestoreMenuRepository implements MenuRepository {
     try {
       await _service.createMenuItem(input);
     } on FirebaseException catch (error) {
-      throw MenuRepositoryException(
-        'Could not create this item.',
-        cause: error,
-      );
+      throw _writeException(error, 'Could not create this item.');
     }
   }
 
@@ -66,10 +66,7 @@ class FirestoreMenuRepository implements MenuRepository {
     try {
       await _service.updateMenuItem(id: id, input: input);
     } on FirebaseException catch (error) {
-      throw MenuRepositoryException(
-        'Could not update this item.',
-        cause: error,
-      );
+      throw _writeException(error, 'Could not update this item.');
     }
   }
 
@@ -78,10 +75,7 @@ class FirestoreMenuRepository implements MenuRepository {
     try {
       await _service.deleteMenuItem(id);
     } on FirebaseException catch (error) {
-      throw MenuRepositoryException(
-        'Could not delete this item.',
-        cause: error,
-      );
+      throw _writeException(error, 'Could not delete this item.');
     }
   }
 
@@ -93,17 +87,29 @@ class FirestoreMenuRepository implements MenuRepository {
     try {
       await _service.setAvailability(id: id, isAvailable: isAvailable);
     } on FirebaseException catch (error) {
-      throw MenuRepositoryException(
-        'Could not update this item.',
+      throw _writeException(error, 'Could not update this item.');
+    }
+  }
+
+  MenuRepositoryException _writeException(
+    FirebaseException error,
+    String fallbackMessage,
+  ) {
+    if (error.code == 'permission-denied' || error.code == 'unauthenticated') {
+      return MenuRepositoryException(
+        'You do not have permission to manage menu items.',
+        reason: MenuFailureReason.permissionDenied,
         cause: error,
       );
     }
+    return MenuRepositoryException(fallbackMessage, cause: error);
   }
 
   void _sortItems(List<MenuItem> items) {
     int compareCategory(MenuItem a, MenuItem b) {
-      final byCategory =
-          a.category.toLowerCase().compareTo(b.category.toLowerCase());
+      final byCategory = a.category.toLowerCase().compareTo(
+        b.category.toLowerCase(),
+      );
       if (byCategory != 0) {
         return byCategory;
       }

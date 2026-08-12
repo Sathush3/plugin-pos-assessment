@@ -1,7 +1,7 @@
 import 'package:plugin_core/src/menu/models/menu_item_input.dart';
 
-/// Structured validation results for a [MenuItemInput], suitable for a future
-/// form UI. Deliberately free of Firebase types and presentation widgets.
+/// Structured validation results for a [MenuItemInput]. This type has no
+/// Firebase or presentation dependencies.
 class MenuItemValidation {
   const MenuItemValidation({
     this.nameError,
@@ -68,6 +68,11 @@ class MenuItemValidator {
         (uri.scheme != 'http' && uri.scheme != 'https') ||
         uri.host.isEmpty) {
       return 'Image URL must be an absolute http or https URL.';
+    }
+    const imageExtensions = ['.jpg', '.jpeg', '.png', '.webp', '.gif'];
+    final path = uri.path.toLowerCase();
+    if (!imageExtensions.any(path.endsWith)) {
+      return 'Use a direct image URL ending in jpg, jpeg, png, webp, or gif.';
     }
     return null;
   }
