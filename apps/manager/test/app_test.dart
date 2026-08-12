@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:manager/app/app.dart';
+import 'package:manager/ui/auth/startup_page.dart';
 import 'package:manager/ui/core/theme/theme_cubit.dart';
 import 'package:manager/ui/core/theme/theme_mode_enum.dart';
 
@@ -20,7 +21,8 @@ void main() {
     await tester.pump();
 
     // Credentials are not shown until the existing Firebase session resolves.
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(StartupPage), findsOneWidget);
+    expect(find.byType(Image), findsOneWidget);
     expect(find.text('Sign In'), findsNothing);
     expect(tester.takeException(), isNull);
   });

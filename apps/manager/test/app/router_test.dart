@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:manager/app/app.dart';
+import 'package:manager/ui/auth/login_page.dart';
 import 'package:manager/ui/core/theme/theme_cubit.dart';
 import 'package:manager/ui/core/theme/theme_mode_enum.dart';
 import 'package:plugin_core/plugin_core.dart';
@@ -24,6 +25,33 @@ void main() {
       themeCubit: ThemeCubit(FakeThemePreferences(), AppThemeMode.system),
     );
   }
+
+  testWidgets('restored session goes from startup directly to menu', (
+    tester,
+  ) async {
+    final authRepository = FakeAuthRepository();
+    final menuRepository = FakeMenuRepository();
+
+    await tester.pumpWidget(
+      app(authRepository: authRepository, menuRepository: menuRepository),
+    );
+    await tester.pump();
+
+    expect(goRouterOf(tester).state.matchedLocation, '/startup');
+    expect(find.byType(LoginPage), findsNothing);
+    expect(find.text('Sign In'), findsNothing);
+
+    authRepository.emitUser(const AuthUser(id: 'uid-1'));
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.byType(LoginPage), findsNothing);
+    expect(find.text('Sign In'), findsNothing);
+
+    menuRepository.emitMenu(const []);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(goRouterOf(tester).state.matchedLocation, '/menu');
+    expect(find.text('No menu items yet.'), findsOneWidget);
+  });
 
   testWidgets('signed-out user on a protected route redirects to /login', (
     tester,
@@ -100,13 +128,12 @@ void main() {
     // Keep the auth stream silent so the cubit stays initializing.
     await tester.pump(const Duration(milliseconds: 100));
 
-    // Navigating while the session is unresolved must not trigger a redirect
-    // loop; the app stays responsive without throwing.
+    // Protected navigation waits on startup until the session is known.
     goRouterOf(tester).go('/menu');
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(tester.takeException(), isNull);
-    // The current location is still navigable; no exception and no loop.
-    expect(goRouterOf(tester).state.matchedLocation, isNotEmpty);
+    expect(goRouterOf(tester).state.matchedLocation, '/startup');
+    expect(find.byType(LoginPage), findsNothing);
   });
 }

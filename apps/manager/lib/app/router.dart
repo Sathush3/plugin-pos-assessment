@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:manager/ui/auth/auth_cubit.dart';
 import 'package:manager/ui/auth/auth_state.dart';
 import 'package:manager/ui/auth/login_page.dart';
+import 'package:manager/ui/auth/startup_page.dart';
 import 'package:manager/ui/menu/manager_menu_page.dart';
 import 'package:manager/ui/menu/menu_editor_cubit.dart';
 import 'package:manager/ui/menu/menu_editor_page.dart';
@@ -18,29 +19,33 @@ import 'package:plugin_core/plugin_core.dart';
 /// one.
 GoRouter buildRouter(AuthCubit authCubit, MenuRepository menuRepository) {
   return GoRouter(
-    initialLocation: LoginPage.route,
+    initialLocation: StartupPage.route,
     refreshListenable: authCubit,
     redirect: (context, state) {
       final authState = authCubit.state;
       final isInitializing = authState is AuthInitializing;
       final isSignedIn = authState is AuthAuthenticated;
 
-      // While the session is still being resolved, hold on the bootstrap
-      // screen without redirecting (prevents redirect loops).
       if (isInitializing) {
-        return null;
+        return state.matchedLocation == StartupPage.route
+            ? null
+            : StartupPage.route;
       }
 
       final loggingIn = state.matchedLocation == LoginPage.route;
       if (!isSignedIn) {
         return loggingIn ? null : LoginPage.route;
       }
-      if (loggingIn) {
+      if (loggingIn || state.matchedLocation == StartupPage.route) {
         return ManagerMenuPage.route;
       }
       return null;
     },
     routes: [
+      GoRoute(
+        path: StartupPage.route,
+        builder: (context, state) => const StartupPage(),
+      ),
       GoRoute(
         path: LoginPage.route,
         builder: (context, state) => const LoginPage(),
