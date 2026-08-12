@@ -59,3 +59,13 @@ Thumbs.db
 
 # --- FVM local SDK cache -----------------------------------------------
 .fvm/
+
+# --- Local coding tools and internal working notes --------------------
+.claude/
+.codegraph/
+.commandcode/
+.repowise/
+.mcp.json
+AGENTS.md
+DEEPSEEK_PROMPT_*.md
+IMPLEMENTATION_PLAN.md

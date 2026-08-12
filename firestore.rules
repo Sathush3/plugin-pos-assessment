@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Phase 2 security rules: public menu read, Manager-only writes.
+// Public menu reads with Manager-only writes.
 //
 // Manager authorization: an authenticated user whose document exists at
 // users/{uid} with role == "manager".

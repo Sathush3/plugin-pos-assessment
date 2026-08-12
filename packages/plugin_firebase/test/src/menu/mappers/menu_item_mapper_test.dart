@@ -11,7 +11,8 @@ void main() {
   }) {
     return FirestoreMenuDocument(
       id: id,
-      data: data ??
+      data:
+          data ??
           {
             'name': 'Classic Burger',
             'priceCents': 1299,
@@ -23,17 +24,19 @@ void main() {
 
   group('toMenuItem', () {
     test('maps a valid document', () {
-      final item = mapper.toMenuItem(document(
-        data: {
-          'name': 'Classic Burger',
-          'priceCents': 1299,
-          'category': 'Burgers',
-          'isAvailable': true,
-          'imageUrl': 'https://example.com/burger.jpg',
-          'createdAt': DateTime(2026),
-          'updatedAt': DateTime(2026),
-        },
-      ));
+      final item = mapper.toMenuItem(
+        document(
+          data: {
+            'name': 'Classic Burger',
+            'priceCents': 1299,
+            'category': 'Burgers',
+            'isAvailable': true,
+            'imageUrl': 'https://example.com/burger.jpg',
+            'createdAt': DateTime(2026),
+            'updatedAt': DateTime(2026),
+          },
+        ),
+      );
 
       expect(item.id, 'item-1');
       expect(item.name, 'Classic Burger');
@@ -49,31 +52,35 @@ void main() {
     });
 
     test('trims name, category, and imageUrl', () {
-      final item = mapper.toMenuItem(document(
-        data: {
-          'name': '  Classic Burger  ',
-          'priceCents': 1299,
-          'category': '  Burgers  ',
-          'isAvailable': true,
-          'imageUrl': '  https://example.com/burger.jpg  ',
-        },
-      ));
+      final item = mapper.toMenuItem(
+        document(
+          data: {
+            'name': '  Classic Burger  ',
+            'priceCents': 1299,
+            'category': '  Burgers  ',
+            'isAvailable': true,
+            'imageUrl': '  https://example.com/burger.jpg  ',
+          },
+        ),
+      );
       expect(item.name, 'Classic Burger');
       expect(item.category, 'Burgers');
       expect(item.imageUrl, 'https://example.com/burger.jpg');
     });
 
     test('uses the document ID, never a map field', () {
-      final item = mapper.toMenuItem(document(
-        id: 'doc-id',
-        data: {
-          'id': 'map-id',
-          'name': 'Classic Burger',
-          'priceCents': 1299,
-          'category': 'Burgers',
-          'isAvailable': true,
-        },
-      ));
+      final item = mapper.toMenuItem(
+        document(
+          id: 'doc-id',
+          data: {
+            'id': 'map-id',
+            'name': 'Classic Burger',
+            'priceCents': 1299,
+            'category': 'Burgers',
+            'isAvailable': true,
+          },
+        ),
+      );
       expect(item.id, 'doc-id');
     });
 
@@ -144,12 +151,12 @@ void main() {
 
   group('toWriteMap', () {
     MenuItemInput input({String? imageUrl}) => MenuItemInput(
-          name: '  Classic Burger  ',
-          priceCents: 1299,
-          category: '  Burgers  ',
-          isAvailable: true,
-          imageUrl: imageUrl,
-        );
+      name: '  Classic Burger  ',
+      priceCents: 1299,
+      category: '  Burgers  ',
+      isAvailable: true,
+      imageUrl: imageUrl,
+    );
 
     test('builds a normalized write map', () {
       final map = mapper.toWriteMap(input(imageUrl: '  https://e.com/b  '));

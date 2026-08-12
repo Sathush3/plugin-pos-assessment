@@ -148,10 +148,11 @@ void main() {
         findsOneWidget,
       );
 
-      final messenger = tester.state<ScaffoldMessengerState>(
-        find.byType(ScaffoldMessenger),
-      );
-      messenger.hideCurrentSnackBar();
+      tester
+          .state<ScaffoldMessengerState>(
+            find.byType(ScaffoldMessenger),
+          )
+          .hideCurrentSnackBar();
       await tester.pumpAndSettle();
 
       await tester.tap(find.byType(Switch));

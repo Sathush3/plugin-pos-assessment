@@ -25,11 +25,11 @@ class FirestoreMenuService {
     // Simple collection snapshot with no filters/ordering keeps the query
     // index-free; sorting happens client-side in the repository.
     return _menuCollection.snapshots().map(
-          (snapshot) => [
-            for (final doc in snapshot.docs)
-              FirestoreMenuDocument(id: doc.id, data: doc.data()),
-          ],
-        );
+      (snapshot) => [
+        for (final doc in snapshot.docs)
+          FirestoreMenuDocument(id: doc.id, data: doc.data()),
+      ],
+    );
   }
 
   /// Creates a menu item with server timestamps.

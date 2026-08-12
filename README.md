@@ -1,4 +1,4 @@
-# Plugin POS
+# Plugin POS | Flutter + Firebase Build Task
 
 A lightweight point-of-sale system with remote menu management. The project
 contains two Flutter applications connected to one Firebase backend:
@@ -9,7 +9,7 @@ contains two Flutter applications connected to one Firebase backend:
 Menu changes made in the Manager app are delivered to the POS in real time
 through Firestore snapshot streams.
 
-## Features
+## Build-task coverage
 
 ### POS
 
@@ -59,6 +59,12 @@ validation, repository contracts, and domain errors. `plugin_firebase`
 implements those contracts using Firestore and Firebase Auth. Firebase SDK
 types remain outside widgets and shared domain code.
 
+Application dependencies follow this direction:
+
+```text
+View → Cubit → repository contract ← Firebase repository → Firebase service → Firebase
+```
+
 Firestore is the source of truth for menu data. The cart remains local to the
 POS because order persistence is outside this assessment's scope. Constructor
 injection and Cubits keep UI state testable without a live Firebase project.
@@ -83,6 +89,19 @@ The checked-in Firestore rules allow public menu reads and restrict menu writes
 to authenticated Manager users. Clients cannot create or change role
 documents.
 
+## Firebase setup
+
+Both apps include FlutterFire client configuration for
+`plugin-pos-assessment`. Firestore provides the shared `menu_items` collection,
+and Firebase Authentication provides Manager Email/Password sign-in. A Manager
+account also requires a `users/{uid}` document with `role: "manager"`.
+
+Deploy the checked-in security rules from the repository root with:
+
+```bash
+firebase deploy --only firestore:rules
+```
+
 ## Running the project
 
 ### Prerequisites
@@ -98,6 +117,14 @@ From the repository root:
 ```bash
 fvm install
 fvm flutter pub get
+```
+
+Generated Freezed files are committed. Regenerate them after changing a shared
+model with:
+
+```bash
+cd packages/plugin_core
+fvm dart run build_runner build --delete-conflicting-outputs
 ```
 
 Run the POS:
@@ -133,8 +160,10 @@ Run static analysis and tests from the repository root:
 
 ```bash
 fvm flutter analyze
-fvm flutter test apps/pos/test apps/manager/test packages/plugin_firebase/test
 fvm dart test packages/plugin_core/test
+fvm flutter test packages/plugin_firebase/test
+(cd apps/pos && fvm flutter test)
+(cd apps/manager && fvm flutter test)
 ```
 
 Build the POS release target:
@@ -150,12 +179,17 @@ router guards, themes, and key POS/Manager widget flows.
 
 ## Tradeoffs and deliberate scope
 
+The assessment targets a controlled six-to-eight-hour implementation and
+explicitly values correctness over breadth. The following choices keep the
+required end-to-end workflow complete:
+
 - Menu sorting is performed client-side, avoiding a composite Firestore index
   for this small dataset.
 - The POS cart is local and orders are not persisted.
 - Images use direct URLs; there is no upload or Firebase Storage workflow.
 - Payments, taxes, discounts, receipts, inventory, and multi-venue support are
   intentionally excluded to keep the required workflow complete and focused.
+- Cloud Functions and persistent order storage are outside the required scope.
 - Authentication is required only for the Manager; the POS menu is publicly
   readable under the included security rules.
 
@@ -164,10 +198,9 @@ router guards, themes, and key POS/Manager widget flows.
 This project was built through human-led, AI-assisted development. The product
 scope, architecture choices, visual direction, Firebase project setup, security
 configuration, and acceptance decisions were handled by the developer.
-ChatGPT helped explore the requirements and early UI direction; 
-Codex and terminal coding harnesses, including CommandCode and Pi, assisted during 
+ChatGPT helped explore the requirements and early UI direction;
+Codex and terminal coding harnesses, including CommandCode and Pi, assisted during
 implementation, test development, and code review.
-
 
 ## What I would build next
 

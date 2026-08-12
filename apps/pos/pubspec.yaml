@@ -1,8 +1,7 @@
 name: pos
 description: >-
   PLUGIN POS - web/tablet point-of-sale app for the Plug-In Promotions menu
-  system. The local cart domain is implemented; production screens arrive in
-  later phases.
+  system with a live menu and local ordering cart.
 publish_to: 'none'
 version: 1.0.0+1
 

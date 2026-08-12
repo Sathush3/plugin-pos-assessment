@@ -9,6 +9,8 @@ analyzer:
     # build/) contains third-party example Dart code that is gitignored and
     # must not be analyzed.
     - "**/build/**"
+    - "build/**"
+    - "apps/*/build/**"
 
 linter:
   rules:

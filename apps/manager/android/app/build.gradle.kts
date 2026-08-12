@@ -30,7 +30,7 @@ android {
     buildTypes {
         release {
             // Local assessment builds use the debug key. Production signing is
-            // intentionally outside the Phase 0 scaffold.
+            // outside the scope of this prototype.
             signingConfig = signingConfigs.getByName("debug")
         }
     }

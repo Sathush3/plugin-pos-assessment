@@ -25,6 +25,8 @@ class _ControllableAuth implements AuthRepository {
 
   void emitAuthenticated() => _controller.add(const AuthUser(id: 'uid-1'));
 
+  void emitSignedOut() => _controller.add(null);
+
   @override
   Future<AuthUser?> signInWithEmailAndPassword({
     required String email,
@@ -141,8 +143,8 @@ void main() {
       await tester.pumpWidget(
         _app(auth: auth, menu: _LongMenuRepository(const [])),
       );
-      // The auth stream stays silent (initializing), so use bounded pumps.
-      await tester.pump(const Duration(milliseconds: 200));
+      auth.emitSignedOut();
+      await tester.pumpAndSettle();
 
       expect(find.byTooltip('Select theme'), findsOneWidget);
       expect(tester.takeException(), isNull);

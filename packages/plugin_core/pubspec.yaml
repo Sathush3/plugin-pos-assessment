@@ -13,9 +13,6 @@ environment:
 # shared lockfile.
 resolution: workspace
 
-# Phase 1: shared domain models and validation. Freezed is used selectively
-# for the immutable MenuItem model.
-#
 dependencies:
   freezed_annotation: ^3.1.0
   # Annotations (@immutable) used by domain models.

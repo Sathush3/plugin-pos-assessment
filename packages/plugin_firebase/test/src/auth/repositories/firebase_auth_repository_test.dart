@@ -17,16 +17,18 @@ void main() {
 
   group('watchAuthState', () {
     test('maps a signed-in user to AuthUser', () async {
-      when(() => service.watchAuthState())
-          .thenAnswer((_) => Stream.value(const AuthUser(id: 'uid-1')));
+      when(
+        () => service.watchAuthState(),
+      ).thenAnswer((_) => Stream.value(const AuthUser(id: 'uid-1')));
 
       final user = await repository.watchAuthState().first;
       expect(user, const AuthUser(id: 'uid-1'));
     });
 
     test('maps a signed-out state to null', () async {
-      when(() => service.watchAuthState())
-          .thenAnswer((_) => Stream<AuthUser?>.value(null));
+      when(
+        () => service.watchAuthState(),
+      ).thenAnswer((_) => Stream<AuthUser?>.value(null));
 
       final user = await repository.watchAuthState().first;
       expect(user, isNull);
@@ -204,8 +206,9 @@ void main() {
     });
 
     test('translates sign-out errors', () async {
-      when(() => service.signOut())
-          .thenThrow(FirebaseAuthException(code: 'network-request-failed'));
+      when(
+        () => service.signOut(),
+      ).thenThrow(FirebaseAuthException(code: 'network-request-failed'));
 
       expect(
         () => repository.signOut(),
