@@ -56,3 +56,6 @@ flutter_export_environment.sh
 
 # --- OS files ---------------------------------------------------------
 Thumbs.db
+
+# --- FVM local SDK cache -----------------------------------------------
+.fvm/

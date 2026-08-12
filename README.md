@@ -115,22 +115,26 @@ README, or tests. Sign-in goes directly through Firebase Auth at runtime.
 
 Prerequisites:
 
-- Flutter 3.44 or later with Dart 3.12 or later.
+- [FVM](https://fvm.app/) 4 or later. The repository pins Flutter 3.44.9
+  (Dart 3.12.2) in `.fvmrc`.
 - Chrome for the POS web build.
 - Xcode or Android Studio for the Manager app.
 
-Resolve the whole workspace from the repository root:
+Install the pinned SDK and resolve the whole workspace from the repository
+root:
 
 ```bash
-dart pub get
-dart pub workspace list
+fvm install
+fvm flutter --version
+fvm flutter pub get
+fvm dart pub workspace list
 ```
 
 Run the applications:
 
 ```bash
-cd apps/pos && flutter run -d chrome
-cd apps/manager && flutter run
+cd apps/pos && fvm flutter run -d chrome
+cd apps/manager && fvm flutter run
 ```
 
 The POS (Web) connects to the live `plugin-pos-assessment` Firestore project and
@@ -216,15 +220,15 @@ root, never from widgets.
 From the repository root:
 
 ```bash
-flutter analyze
-flutter test apps/pos/test apps/manager/test packages/plugin_firebase/test
-dart test packages/plugin_core/test
+fvm flutter analyze
+fvm flutter test apps/pos/test apps/manager/test packages/plugin_firebase/test
+fvm dart test packages/plugin_core/test
 ```
 
 Build the web target with:
 
 ```bash
-cd apps/pos && flutter build web --release
+cd apps/pos && fvm flutter build web --release
 ```
 
 Current tests cover menu value semantics, input validation, exact price
