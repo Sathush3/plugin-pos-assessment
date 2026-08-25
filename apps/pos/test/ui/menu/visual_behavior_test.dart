@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -71,13 +74,25 @@ const _soldOutLong = MenuItem(
   isAvailable: false,
 );
 
-const _itemWithImage = MenuItem(
+final _itemWithImage = MenuItem(
   id: 'image',
   name: 'Burger',
   priceCents: 899,
   category: 'Burgers',
   isAvailable: true,
-  imageUrl: 'https://example.com/burger.jpg',
+  imageBytes: base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8A'
+    'AQUBAScY42YAAAAASUVORK5CYII=',
+  ),
+);
+
+final _itemWithMalformedImage = MenuItem(
+  id: 'broken-image',
+  name: 'Burger',
+  priceCents: 899,
+  category: 'Burgers',
+  isAvailable: true,
+  imageBytes: Uint8List.fromList([0, 1, 2]),
 );
 
 Widget _app(List<MenuItem> menu) {
@@ -148,19 +163,29 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('network images can fall back to an HTML element on web', (
+    testWidgets('Firestore image bytes render with a memory image', (
       tester,
     ) async {
       _useSize(tester, const Size(1200, 800));
       await tester.pumpWidget(_app([_itemWithImage]));
       await tester.pump();
 
-      final image = tester.widget<Image>(find.byType(Image));
-      final provider = image.image as NetworkImage;
-      expect(
-        provider.webHtmlElementStrategy,
-        WebHtmlElementStrategy.fallback,
+      final image = tester.widget<Image>(
+        find.byKey(const Key('pos-menu-image')),
       );
+      expect(image.image, isA<MemoryImage>());
+      expect(find.byType(Image), findsOneWidget);
+    });
+
+    testWidgets('malformed image bytes render the error placeholder', (
+      tester,
+    ) async {
+      _useSize(tester, const Size(1200, 800));
+      await tester.pumpWidget(_app([_itemWithMalformedImage]));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.broken_image_outlined), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('invalid cart keeps readable warning and disabled complete', (

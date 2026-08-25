@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -132,7 +133,7 @@ class _MenuRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
-            _Thumbnail(imageUrl: item.imageUrl),
+            _Thumbnail(imageBytes: item.imageBytes),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -194,9 +195,9 @@ class _MenuRow extends StatelessWidget {
 }
 
 class _Thumbnail extends StatelessWidget {
-  const _Thumbnail({this.imageUrl});
+  const _Thumbnail({this.imageBytes});
 
-  final String? imageUrl;
+  final Uint8List? imageBytes;
 
   @override
   Widget build(BuildContext context) {
@@ -207,7 +208,8 @@ class _Thumbnail extends StatelessWidget {
       color: scheme.surfaceContainerHighest,
       child: Icon(Icons.restaurant_menu, color: scheme.onSurfaceVariant),
     );
-    if (imageUrl == null || imageUrl!.isEmpty) {
+    final bytes = imageBytes;
+    if (bytes == null || bytes.isEmpty) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(8),
         child: placeholder,
@@ -215,14 +217,12 @@ class _Thumbnail extends StatelessWidget {
     }
     return ClipRRect(
       borderRadius: BorderRadius.circular(8),
-      child: Image.network(
-        imageUrl!,
+      child: Image.memory(
+        bytes,
+        key: const Key('manager-menu-image'),
         width: 56,
         height: 56,
         fit: BoxFit.cover,
-        webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-        loadingBuilder: (context, child, progress) =>
-            progress == null ? child : placeholder,
         errorBuilder: (context, error, stackTrace) => placeholder,
       ),
     );

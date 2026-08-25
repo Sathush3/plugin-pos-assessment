@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -99,6 +100,48 @@ void main() {
       expect(find.text(r'$12.99'), findsOneWidget);
       expect(find.text('Available'), findsOneWidget);
       expect(find.byType(Switch), findsOneWidget);
+    });
+
+    testWidgets('menu row renders Firestore bytes with a memory image', (
+      tester,
+    ) async {
+      final repository = FakeMenuRepository();
+      final authCubit = AuthCubit(FakeAuthRepository());
+      addTearDown(authCubit.close);
+      await tester.pumpWidget(buildMenuApp(repository, authCubit));
+
+      repository.emitMenu([
+        item(
+          'a',
+          imageBytes: base64Decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk'
+            '+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+          ),
+        ),
+      ]);
+      await tester.pumpAndSettle();
+
+      final image = tester.widget<Image>(
+        find.byKey(const Key('manager-menu-image')),
+      );
+      expect(image.image, isA<MemoryImage>());
+    });
+
+    testWidgets('malformed menu image bytes use the row placeholder', (
+      tester,
+    ) async {
+      final repository = FakeMenuRepository();
+      final authCubit = AuthCubit(FakeAuthRepository());
+      addTearDown(authCubit.close);
+      await tester.pumpWidget(buildMenuApp(repository, authCubit));
+
+      repository.emitMenu([
+        item('a', imageBytes: Uint8List.fromList([0, 1, 2])),
+      ]);
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.restaurant_menu), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('empty menu shows create action', (tester) async {

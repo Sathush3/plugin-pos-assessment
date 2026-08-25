@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:plugin_core/plugin_core.dart';
 
@@ -31,7 +33,7 @@ class MenuItemCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _ItemThumbnail(imageUrl: item.imageUrl),
+          _ItemThumbnail(imageBytes: item.imageBytes),
           Padding(
             padding: const EdgeInsets.all(10),
             child: Column(
@@ -82,16 +84,16 @@ class MenuItemCard extends StatelessWidget {
 }
 
 class _ItemThumbnail extends StatelessWidget {
-  const _ItemThumbnail({this.imageUrl});
+  const _ItemThumbnail({this.imageBytes});
 
-  final String? imageUrl;
+  final Uint8List? imageBytes;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return AspectRatio(
       aspectRatio: 16 / 9,
-      child: imageUrl == null || imageUrl!.isEmpty
+      child: imageBytes == null || imageBytes!.isEmpty
           ? ColoredBox(
               color: scheme.surfaceContainerHighest,
               child: Icon(
@@ -100,25 +102,10 @@ class _ItemThumbnail extends StatelessWidget {
                 color: scheme.onSurfaceVariant,
               ),
             )
-          : Image.network(
-              imageUrl!,
+          : Image.memory(
+              imageBytes!,
+              key: const Key('pos-menu-image'),
               fit: BoxFit.cover,
-              webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-              loadingBuilder: (context, child, progress) {
-                if (progress == null) {
-                  return child;
-                }
-                return ColoredBox(
-                  color: scheme.surfaceContainerHighest,
-                  child: const Center(
-                    child: SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  ),
-                );
-              },
               errorBuilder: (context, error, stackTrace) => ColoredBox(
                 color: scheme.surfaceContainerHighest,
                 child: Icon(
