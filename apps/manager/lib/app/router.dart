@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:manager/services/menu_image_processor.dart';
 import 'package:manager/ui/auth/auth_cubit.dart';
 import 'package:manager/ui/auth/auth_state.dart';
 import 'package:manager/ui/auth/login_page.dart';
@@ -17,7 +18,13 @@ import 'package:plugin_core/plugin_core.dart';
 /// reach protected routes and authenticated users skip the login screen.
 /// No second Firebase subscription is created here; the cubit owns the only
 /// one.
-GoRouter buildRouter(AuthCubit authCubit, MenuRepository menuRepository) {
+GoRouter buildRouter(
+  AuthCubit authCubit,
+  MenuRepository menuRepository, {
+  MenuImageProcessor imageProcessor = const MenuImageProcessor(
+    compressJpegWithFlutter,
+  ),
+}) {
   return GoRouter(
     initialLocation: StartupPage.route,
     refreshListenable: authCubit,
@@ -57,14 +64,20 @@ GoRouter buildRouter(AuthCubit authCubit, MenuRepository menuRepository) {
           GoRoute(
             path: 'new',
             builder: (context, state) => BlocProvider(
-              create: (context) => MenuEditorCubit(menuRepository),
+              create: (context) => MenuEditorCubit(
+                menuRepository,
+                imageProcessor: imageProcessor,
+              ),
               child: const MenuEditorPage(),
             ),
           ),
           GoRoute(
             path: ':id/edit',
             builder: (context, state) => BlocProvider(
-              create: (context) => MenuEditorCubit(menuRepository),
+              create: (context) => MenuEditorCubit(
+                menuRepository,
+                imageProcessor: imageProcessor,
+              ),
               child: MenuEditorPage(itemId: state.pathParameters['id']),
             ),
           ),

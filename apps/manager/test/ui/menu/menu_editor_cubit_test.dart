@@ -1,4 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:manager/services/menu_image_picker.dart';
+import 'package:manager/services/menu_image_processor.dart';
 import 'package:manager/ui/menu/menu_editor_cubit.dart';
 import 'package:manager/ui/menu/menu_editor_state.dart';
 import 'package:plugin_core/plugin_core.dart';
@@ -24,6 +28,130 @@ void main() {
       expect(repository.created.length, 1);
       expect(repository.created.single.name, 'Lemonade');
       expect(repository.created.single.priceCents, 299);
+      await cubit.close();
+    });
+
+    test('selected image is processed and stored in editor state', () async {
+      final repository = FakeMenuRepository();
+      final processedBytes = Uint8List.fromList([8, 0, 8]);
+      final cubit = MenuEditorCubit(
+        repository,
+        imageProcessor: MenuImageProcessor(
+          (sourceBytes, {required quality}) async => processedBytes,
+        ),
+      );
+
+      await cubit.selectImage(
+        () async => PickedMenuImage(
+          bytes: Uint8List.fromList([1, 2, 3]),
+          name: 'burger.png',
+          mimeType: 'image/png',
+        ),
+      );
+
+      expect(cubit.state, isA<MenuEditorIdle>());
+      expect(cubit.state.selectedImageBytes, orderedEquals(processedBytes));
+      expect(cubit.state.imageError, isNull);
+      await cubit.close();
+    });
+
+    test('cancelled image selection preserves the previous image', () async {
+      final repository = FakeMenuRepository();
+      final firstBytes = Uint8List.fromList([4, 5, 6]);
+      final cubit = MenuEditorCubit(
+        repository,
+        imageProcessor: MenuImageProcessor(
+          (sourceBytes, {required quality}) async => firstBytes,
+        ),
+      );
+      await cubit.selectImage(
+        () async => PickedMenuImage(
+          bytes: Uint8List.fromList([1]),
+          name: 'first.jpg',
+        ),
+      );
+
+      await cubit.selectImage(() async => null);
+
+      expect(cubit.state.selectedImageBytes, orderedEquals(firstBytes));
+      expect(cubit.state.imageError, isNull);
+      await cubit.close();
+    });
+
+    test('unsupported image leaves the previous image unchanged', () async {
+      final repository = FakeMenuRepository();
+      final previousBytes = Uint8List.fromList([7, 7]);
+      var compressionCalls = 0;
+      final cubit = MenuEditorCubit(
+        repository,
+        imageProcessor: MenuImageProcessor(
+          (sourceBytes, {required quality}) async {
+            compressionCalls += 1;
+            return previousBytes;
+          },
+        ),
+      );
+      await cubit.selectImage(
+        () async => PickedMenuImage(
+          bytes: Uint8List.fromList([1]),
+          name: 'first.jpg',
+        ),
+      );
+
+      await cubit.selectImage(
+        () async => PickedMenuImage(
+          bytes: Uint8List.fromList([2]),
+          name: 'notes.txt',
+          mimeType: 'text/plain',
+        ),
+      );
+
+      expect(compressionCalls, 1);
+      expect(cubit.state.selectedImageBytes, orderedEquals(previousBytes));
+      expect(
+        cubit.state.imageError,
+        'Choose a JPEG, PNG, HEIC, or HEIF image.',
+      );
+      await cubit.close();
+    });
+
+    test('processing failure preserves the previous image', () async {
+      final repository = FakeMenuRepository();
+      final previousBytes = Uint8List.fromList([9, 9]);
+      var shouldFail = false;
+      final cubit = MenuEditorCubit(
+        repository,
+        imageProcessor: MenuImageProcessor(
+          (sourceBytes, {required quality}) async {
+            if (shouldFail) {
+              throw const MenuImageProcessingException(
+                MenuImageProcessingFailure.tooLarge,
+              );
+            }
+            return previousBytes;
+          },
+        ),
+      );
+      await cubit.selectImage(
+        () async => PickedMenuImage(
+          bytes: Uint8List.fromList([1]),
+          name: 'first.jpg',
+        ),
+      );
+      shouldFail = true;
+
+      await cubit.selectImage(
+        () async => PickedMenuImage(
+          bytes: Uint8List.fromList([2]),
+          name: 'replacement.jpg',
+        ),
+      );
+
+      expect(cubit.state.selectedImageBytes, orderedEquals(previousBytes));
+      expect(
+        cubit.state.imageError,
+        'The compressed image is still larger than 500 KiB.',
+      );
       await cubit.close();
     });
 

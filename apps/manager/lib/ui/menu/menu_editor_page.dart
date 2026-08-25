@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:manager/services/menu_image_picker.dart';
 import 'package:manager/ui/menu/manager_menu_cubit.dart';
 import 'package:manager/ui/menu/manager_menu_state.dart';
 import 'package:manager/ui/menu/menu_editor_cubit.dart';
@@ -13,10 +15,15 @@ import 'package:plugin_core/plugin_core.dart';
 /// initializes once from the live menu item matching [itemId] and shows a
 /// Delete Item action.
 class MenuEditorPage extends StatefulWidget {
-  const MenuEditorPage({this.itemId, super.key});
+  const MenuEditorPage({
+    this.itemId,
+    this.imagePicker = pickMenuImageFromGallery,
+    super.key,
+  });
 
   /// Present in edit mode (`/menu/:id/edit`); null in create mode (`/menu/new`).
   final String? itemId;
+  final MenuImagePicker imagePicker;
 
   @override
   State<MenuEditorPage> createState() => _MenuEditorPageState();
@@ -85,6 +92,8 @@ class _MenuEditorPageState extends State<MenuEditorPage> {
         child: BlocBuilder<MenuEditorCubit, MenuEditorState>(
           builder: (context, state) {
             final submitting = state is MenuEditorSubmitting;
+            final processingImage = state is MenuEditorImageProcessing;
+            final busy = submitting || processingImage;
             final fieldErrors = state is MenuEditorIdle
                 ? state.fieldErrors
                 : const MenuEditorFieldErrors();
@@ -96,7 +105,7 @@ class _MenuEditorPageState extends State<MenuEditorPage> {
                 children: [
                   TextField(
                     controller: _nameController,
-                    enabled: !submitting,
+                    enabled: !busy,
                     textInputAction: TextInputAction.next,
                     decoration: InputDecoration(
                       labelText: 'Name',
@@ -106,7 +115,7 @@ class _MenuEditorPageState extends State<MenuEditorPage> {
                   const SizedBox(height: 16),
                   TextField(
                     controller: _priceController,
-                    enabled: !submitting,
+                    enabled: !busy,
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
@@ -119,7 +128,7 @@ class _MenuEditorPageState extends State<MenuEditorPage> {
                   const SizedBox(height: 16),
                   TextField(
                     controller: _categoryController,
-                    enabled: !submitting,
+                    enabled: !busy,
                     textInputAction: TextInputAction.next,
                     decoration: InputDecoration(
                       labelText: 'Category',
@@ -127,24 +136,37 @@ class _MenuEditorPageState extends State<MenuEditorPage> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  TextField(
-                    controller: _imageUrlController,
-                    enabled: !submitting,
-                    keyboardType: TextInputType.url,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => unawaited(_submit()),
-                    decoration: InputDecoration(
-                      labelText: 'Image URL (optional)',
-                      errorText: fieldErrors.imageUrl,
+                  if (isEditing)
+                    TextField(
+                      controller: _imageUrlController,
+                      enabled: !busy,
+                      keyboardType: TextInputType.url,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => unawaited(_submit()),
+                      decoration: InputDecoration(
+                        labelText: 'Image URL (optional)',
+                        errorText: fieldErrors.imageUrl,
+                      ),
+                    )
+                  else
+                    _CreateImagePicker(
+                      imageBytes: state.selectedImageBytes,
+                      error: state.imageError,
+                      processing: processingImage,
+                      enabled: !busy,
+                      onSelect: () => unawaited(
+                        context.read<MenuEditorCubit>().selectImage(
+                          widget.imagePicker,
+                        ),
+                      ),
                     ),
-                  ),
                   const SizedBox(height: 8),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Available'),
                     subtitle: Text(_isAvailable ? 'In stock' : 'Sold out'),
                     value: _isAvailable,
-                    onChanged: submitting
+                    onChanged: busy
                         ? null
                         : (value) => setState(() => _isAvailable = value),
                   ),
@@ -171,7 +193,7 @@ class _MenuEditorPageState extends State<MenuEditorPage> {
                   ],
                   const SizedBox(height: 24),
                   FilledButton(
-                    onPressed: submitting ? null : () => unawaited(_submit()),
+                    onPressed: busy ? null : () => unawaited(_submit()),
                     child: submitting
                         ? const SizedBox(
                             width: 20,
@@ -183,7 +205,7 @@ class _MenuEditorPageState extends State<MenuEditorPage> {
                   if (isEditing) ...[
                     const SizedBox(height: 8),
                     TextButton(
-                      onPressed: submitting
+                      onPressed: busy
                           ? null
                           : () => unawaited(_confirmDelete()),
                       style: TextButton.styleFrom(
@@ -210,6 +232,7 @@ class _MenuEditorPageState extends State<MenuEditorPage> {
       priceCents: priceCents ?? 0,
       category: _categoryController.text,
       isAvailable: _isAvailable,
+      imageBytes: editorCubit.state.selectedImageBytes,
       imageUrl: _trimmedImageUrl(),
     );
 
@@ -224,6 +247,7 @@ class _MenuEditorPageState extends State<MenuEditorPage> {
       priceCents: priceCents,
       category: input.category.trim(),
       isAvailable: input.isAvailable,
+      imageBytes: input.imageBytes,
       imageUrl: _trimmedImageUrl(),
     );
 
@@ -299,5 +323,64 @@ class _MenuEditorPageState extends State<MenuEditorPage> {
     final fraction = cents % 100;
     final fractionText = fraction.toString().padLeft(2, '0');
     return '$whole.$fractionText';
+  }
+}
+
+class _CreateImagePicker extends StatelessWidget {
+  const _CreateImagePicker({
+    required this.imageBytes,
+    required this.error,
+    required this.processing,
+    required this.enabled,
+    required this.onSelect,
+  });
+
+  final Uint8List? imageBytes;
+  final String? error;
+  final bool processing;
+  final bool enabled;
+  final VoidCallback onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final bytes = imageBytes;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (bytes != null)
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.memory(
+              bytes,
+              key: const Key('selected-menu-image-preview'),
+              height: 160,
+              width: double.infinity,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => const SizedBox(
+                height: 160,
+                child: Center(child: Icon(Icons.broken_image_outlined)),
+              ),
+            ),
+          ),
+        if (bytes != null) const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: enabled && !processing ? onSelect : null,
+          icon: processing
+              ? const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.add_photo_alternate_outlined),
+          label: Text(bytes == null ? 'Choose image' : 'Choose another image'),
+        ),
+        if (error != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            error!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ],
+      ],
+    );
   }
 }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:manager/app/router.dart';
+import 'package:manager/services/menu_image_processor.dart';
 import 'package:manager/ui/auth/auth_cubit.dart';
 import 'package:manager/ui/core/theme/app_theme.dart';
 import 'package:manager/ui/core/theme/theme_cubit.dart';
@@ -20,11 +21,15 @@ class ManagerApp extends StatefulWidget {
     required this.authRepository,
     required this.menuRepository,
     required this.themeCubit,
+    this.menuImageProcessor = const MenuImageProcessor(
+      compressJpegWithFlutter,
+    ),
     super.key,
   });
 
   final AuthRepository authRepository;
   final MenuRepository menuRepository;
+  final MenuImageProcessor menuImageProcessor;
   final ThemeCubit themeCubit;
 
   @override
@@ -39,7 +44,11 @@ class _ManagerAppState extends State<ManagerApp> {
   void initState() {
     super.initState();
     _authCubit = AuthCubit(widget.authRepository);
-    _router = buildRouter(_authCubit, widget.menuRepository);
+    _router = buildRouter(
+      _authCubit,
+      widget.menuRepository,
+      imageProcessor: widget.menuImageProcessor,
+    );
   }
 
   @override

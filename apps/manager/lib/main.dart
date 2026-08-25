@@ -17,6 +17,7 @@ Future<void> main() async {
   runApp(
     ManagerApp(
       authRepository: dependencies.authRepository,
+      menuImageProcessor: dependencies.menuImageProcessor,
       menuRepository: dependencies.menuRepository,
       themeCubit: themeCubit,
     ),

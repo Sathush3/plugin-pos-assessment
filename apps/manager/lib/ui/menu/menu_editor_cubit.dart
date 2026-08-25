@@ -1,4 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:manager/services/menu_image_picker.dart';
+import 'package:manager/services/menu_image_processor.dart';
 import 'package:manager/ui/menu/menu_editor_state.dart';
 import 'package:plugin_core/plugin_core.dart';
 
@@ -6,12 +8,18 @@ import 'package:plugin_core/plugin_core.dart';
 /// submits through the repository, and reports success/failure. Successful
 /// create/update/delete navigate back to the menu list (handled by the page).
 class MenuEditorCubit extends Cubit<MenuEditorState> {
-  MenuEditorCubit(MenuRepository repository)
-    : _repository = repository,
-      super(const MenuEditorIdle());
+  MenuEditorCubit(
+    MenuRepository repository, {
+    MenuImageProcessor? imageProcessor,
+  }) : _repository = repository,
+       _imageProcessor =
+           imageProcessor ?? const MenuImageProcessor(compressJpegWithFlutter),
+       super(const MenuEditorIdle());
 
   final MenuRepository _repository;
+  final MenuImageProcessor _imageProcessor;
   bool _submitting = false;
+  bool _processingImage = false;
 
   /// Validates raw form values and surfaces field-level errors without
   /// touching the repository. [priceCents] is the parsed price, or `null`
@@ -20,6 +28,8 @@ class MenuEditorCubit extends Cubit<MenuEditorState> {
     final validation = const MenuItemValidator().validate(input);
     emit(
       MenuEditorIdle(
+        selectedImageBytes: state.selectedImageBytes,
+        imageError: state.imageError,
         fieldErrors: MenuEditorFieldErrors(
           name: validation.nameError,
           price: priceCents == null
@@ -32,22 +42,79 @@ class MenuEditorCubit extends Cubit<MenuEditorState> {
     );
   }
 
+  Future<void> selectImage(MenuImagePicker picker) async {
+    if (_submitting || _processingImage || isClosed) {
+      return;
+    }
+    _processingImage = true;
+    final previousBytes = state.selectedImageBytes;
+    emit(MenuEditorImageProcessing(selectedImageBytes: previousBytes));
+    try {
+      final picked = await picker();
+      if (isClosed) {
+        return;
+      }
+      if (picked == null) {
+        emit(MenuEditorIdle(selectedImageBytes: previousBytes));
+        return;
+      }
+      if (!picked.isSupported) {
+        emit(
+          MenuEditorIdle(
+            selectedImageBytes: previousBytes,
+            imageError: 'Choose a JPEG, PNG, HEIC, or HEIF image.',
+          ),
+        );
+        return;
+      }
+
+      final processed = await _imageProcessor.process(picked.bytes);
+      if (!isClosed) {
+        emit(MenuEditorIdle(selectedImageBytes: processed));
+      }
+    } on MenuImageProcessingException catch (error) {
+      if (!isClosed) {
+        emit(
+          MenuEditorIdle(
+            selectedImageBytes: previousBytes,
+            imageError: _imageFailureMessage(error.reason),
+          ),
+        );
+      }
+    } on Object {
+      if (!isClosed) {
+        emit(
+          MenuEditorIdle(
+            selectedImageBytes: previousBytes,
+            imageError: 'Could not read this image. Please choose another.',
+          ),
+        );
+      }
+    } finally {
+      _processingImage = false;
+    }
+  }
+
   /// Creates a new item from validated form values.
   Future<bool> create(MenuItemInput input) async {
     if (_submitting) {
       return false;
     }
     _submitting = true;
-    emit(const MenuEditorSubmitting());
+    final selectedImageBytes = state.selectedImageBytes;
+    emit(MenuEditorSubmitting(selectedImageBytes: selectedImageBytes));
     try {
       await _repository.createMenuItem(input);
       _submitting = false;
-      emit(const MenuEditorIdle());
+      emit(MenuEditorIdle(selectedImageBytes: selectedImageBytes));
       return true;
     } on MenuRepositoryException catch (error) {
       _submitting = false;
       emit(
-        MenuEditorFailure(_failureMessage(error, 'save')),
+        MenuEditorFailure(
+          _failureMessage(error, 'save'),
+          selectedImageBytes: selectedImageBytes,
+        ),
       );
       return false;
     }
@@ -59,16 +126,20 @@ class MenuEditorCubit extends Cubit<MenuEditorState> {
       return false;
     }
     _submitting = true;
-    emit(const MenuEditorSubmitting());
+    final selectedImageBytes = state.selectedImageBytes;
+    emit(MenuEditorSubmitting(selectedImageBytes: selectedImageBytes));
     try {
       await _repository.updateMenuItem(id: id, input: input);
       _submitting = false;
-      emit(const MenuEditorIdle());
+      emit(MenuEditorIdle(selectedImageBytes: selectedImageBytes));
       return true;
     } on MenuRepositoryException catch (error) {
       _submitting = false;
       emit(
-        MenuEditorFailure(_failureMessage(error, 'save')),
+        MenuEditorFailure(
+          _failureMessage(error, 'save'),
+          selectedImageBytes: selectedImageBytes,
+        ),
       );
       return false;
     }
@@ -80,19 +151,36 @@ class MenuEditorCubit extends Cubit<MenuEditorState> {
       return false;
     }
     _submitting = true;
-    emit(const MenuEditorSubmitting());
+    final selectedImageBytes = state.selectedImageBytes;
+    emit(MenuEditorSubmitting(selectedImageBytes: selectedImageBytes));
     try {
       await _repository.deleteMenuItem(id);
       _submitting = false;
-      emit(const MenuEditorIdle());
+      emit(MenuEditorIdle(selectedImageBytes: selectedImageBytes));
       return true;
     } on MenuRepositoryException catch (error) {
       _submitting = false;
       emit(
-        MenuEditorFailure(_failureMessage(error, 'delete')),
+        MenuEditorFailure(
+          _failureMessage(error, 'delete'),
+          selectedImageBytes: selectedImageBytes,
+        ),
       );
       return false;
     }
+  }
+
+  String _imageFailureMessage(MenuImageProcessingFailure reason) {
+    return switch (reason) {
+      MenuImageProcessingFailure.unsupportedFormat =>
+        'Choose a JPEG, PNG, HEIC, or HEIF image.',
+      MenuImageProcessingFailure.invalidImage =>
+        'This image could not be decoded. Please choose another.',
+      MenuImageProcessingFailure.tooLarge =>
+        'The compressed image is still larger than 500 KiB.',
+      MenuImageProcessingFailure.processingFailed =>
+        'Could not process this image. Please choose another.',
+    };
   }
 
   String _failureMessage(MenuRepositoryException error, String operation) {

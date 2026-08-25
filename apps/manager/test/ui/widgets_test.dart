@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:manager/app/app.dart';
+import 'package:manager/services/menu_image_picker.dart';
+import 'package:manager/services/menu_image_processor.dart';
 import 'package:manager/ui/auth/auth_cubit.dart';
 import 'package:manager/ui/core/theme/app_theme.dart';
 import 'package:manager/ui/core/theme/theme_cubit.dart';
@@ -169,6 +172,8 @@ void main() {
       required FakeMenuRepository menuRepository,
       required String? itemId,
       required ManagerMenuCubit menuCubit,
+      MenuImagePicker imagePicker = pickMenuImageFromGallery,
+      MenuImageProcessor? imageProcessor,
     }) {
       final editorPath = itemId == null ? '/menu/new' : '/menu/$itemId/edit';
       final router = GoRouter(
@@ -181,7 +186,9 @@ void main() {
             routes: [
               GoRoute(
                 path: 'new',
-                builder: (context, state) => const MenuEditorPage(),
+                builder: (context, state) => MenuEditorPage(
+                  imagePicker: imagePicker,
+                ),
               ),
               GoRoute(
                 path: ':id/edit',
@@ -202,7 +209,10 @@ void main() {
           BlocProvider<ThemeCubit>.value(value: themeCubit),
           BlocProvider<ManagerMenuCubit>.value(value: menuCubit),
           BlocProvider<MenuEditorCubit>(
-            create: (_) => MenuEditorCubit(menuRepository),
+            create: (_) => MenuEditorCubit(
+              menuRepository,
+              imageProcessor: imageProcessor,
+            ),
           ),
         ],
         child: MaterialApp.router(
@@ -229,13 +239,79 @@ void main() {
       await tester.pumpAndSettle();
 
       // Submit with empty fields.
-      await tester.tap(find.widgetWithText(FilledButton, 'Create Item'));
+      final createButton = find.widgetWithText(FilledButton, 'Create Item');
+      await tester.ensureVisible(createButton);
+      await tester.tap(createButton);
       await tester.pumpAndSettle();
 
       expect(find.text('Name is required.'), findsOneWidget);
       expect(find.text('Enter a valid price (e.g. 12.50).'), findsOneWidget);
       expect(find.text('Category is required.'), findsOneWidget);
       expect(repository.created, isEmpty);
+    });
+
+    testWidgets('create mode previews and submits processed image bytes', (
+      tester,
+    ) async {
+      final repository = FakeMenuRepository();
+      final menuCubit = ManagerMenuCubit(repository);
+      addTearDown(menuCubit.close);
+      final processedBytes = Uint8List.fromList(const [
+        137,
+        80,
+        78,
+        71,
+        13,
+        10,
+        26,
+        10,
+      ]);
+      await tester.pumpWidget(
+        buildEditorApp(
+          menuRepository: repository,
+          itemId: null,
+          menuCubit: menuCubit,
+          imagePicker: () async => PickedMenuImage(
+            bytes: Uint8List.fromList([1, 2, 3]),
+            name: 'burger.png',
+            mimeType: 'image/png',
+          ),
+          imageProcessor: MenuImageProcessor(
+            (sourceBytes, {required quality}) async => processedBytes,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Choose image'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('selected-menu-image-preview')),
+        findsOneWidget,
+      );
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Name'),
+        'Classic Burger',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Price (USD)'),
+        '8.99',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Category'),
+        'Burgers',
+      );
+      final createButton = find.widgetWithText(FilledButton, 'Create Item');
+      await tester.ensureVisible(createButton);
+      await tester.tap(createButton);
+      await tester.pumpAndSettle();
+
+      expect(repository.created, hasLength(1));
+      expect(
+        repository.created.single.imageBytes,
+        orderedEquals(processedBytes),
+      );
     });
 
     testWidgets('edit mode shows delete confirmation', (tester) async {
