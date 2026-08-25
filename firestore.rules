@@ -23,6 +23,7 @@ service cloud.firestore {
           'priceCents',
           'category',
           'isAvailable',
+          'image',
           'imageUrl',
           'createdAt',
           'updatedAt'
@@ -34,6 +35,9 @@ service cloud.firestore {
         && data.category is string
         && data.category.size() > 0
         && data.isAvailable is bool
+        && (!('image' in data)
+          || data.image == null
+          || (data.image is bytes && data.image.size() <= 500 * 1024))
         && (!('imageUrl' in data) || data.imageUrl is string)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
