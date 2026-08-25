@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:plugin_core/plugin_core.dart';
 
 import 'package:plugin_firebase/src/menu/models/firestore_menu_document.dart';
@@ -34,7 +37,8 @@ class MenuItemMapper {
   /// - `priceCents` must be an integer greater than zero; doubles are never
   ///   silently converted to integer cents.
   /// - `name` and `category` are trimmed.
-  /// - `imageUrl` is trimmed and omitted from the model when absent.
+  /// - `image` is converted from a Firestore [Blob] to neutral bytes.
+  /// - Legacy `imageUrl` is retained while existing documents are migrated.
   /// - `createdAt` / `updatedAt` are persistence metadata and not exposed.
   MenuItem toMenuItem(FirestoreMenuDocument document) {
     final data = document.data;
@@ -52,6 +56,7 @@ class MenuItemMapper {
       );
     }
 
+    final imageBytes = _optionalBytes(data, 'image', document.id);
     final imageUrl = _optionalString(data, 'imageUrl', document.id);
     return MenuItem(
       id: id,
@@ -59,15 +64,17 @@ class MenuItemMapper {
       priceCents: priceCents,
       category: category,
       isAvailable: isAvailable,
+      imageBytes: imageBytes,
       imageUrl: imageUrl?.trim(),
     );
   }
 
   /// Builds the normalized base write map for a [MenuItemInput].
   ///
-  /// - `name`, `category`, and `imageUrl` are trimmed.
-  /// - `imageUrl` is omitted entirely when null or empty (the service layer
-  ///   removes any stale stored field when it is absent).
+  /// - `name`, `category`, and legacy `imageUrl` are trimmed.
+  /// - Neutral image bytes become a Firebase [Blob] only at this boundary.
+  /// - Optional image fields are omitted when absent so an update can preserve
+  ///   the currently stored image.
   /// - No timestamps here: server-timestamp sentinels belong to the service.
   Map<String, dynamic> toWriteMap(MenuItemInput input) {
     final imageUrl = input.imageUrl?.trim();
@@ -76,6 +83,7 @@ class MenuItemMapper {
       'priceCents': input.priceCents,
       'category': input.category.trim(),
       'isAvailable': input.isAvailable,
+      if (input.imageBytes case final bytes?) 'image': Blob(bytes),
       if (imageUrl != null && imageUrl.isNotEmpty) 'imageUrl': imageUrl,
     };
   }
@@ -127,5 +135,23 @@ class MenuItemMapper {
       );
     }
     return value;
+  }
+
+  Uint8List? _optionalBytes(
+    Map<String, dynamic> data,
+    String field,
+    String id,
+  ) {
+    final value = data[field];
+    if (value == null) {
+      return null;
+    }
+    if (value is! Blob) {
+      throw MenuMappingException(
+        'field "$field" must be Firestore bytes when present',
+        documentId: id,
+      );
+    }
+    return value.bytes;
   }
 }

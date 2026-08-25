@@ -14,7 +14,9 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$MenuItem {
 
- String get id; String get name; int get priceCents; String get category; bool get isAvailable; String? get imageUrl;
+ String get id; String get name; int get priceCents; String get category; bool get isAvailable; Uint8List? get imageBytes;// Retained temporarily so existing URL-only Firestore documents still
+// render while uploaded byte images replace them.
+ String? get imageUrl;
 /// Create a copy of MenuItem
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,16 +27,16 @@ $MenuItemCopyWith<MenuItem> get copyWith => _$MenuItemCopyWithImpl<MenuItem>(thi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MenuItem&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.priceCents, priceCents) || other.priceCents == priceCents)&&(identical(other.category, category) || other.category == category)&&(identical(other.isAvailable, isAvailable) || other.isAvailable == isAvailable)&&(identical(other.imageUrl, imageUrl) || other.imageUrl == imageUrl));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MenuItem&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.priceCents, priceCents) || other.priceCents == priceCents)&&(identical(other.category, category) || other.category == category)&&(identical(other.isAvailable, isAvailable) || other.isAvailable == isAvailable)&&const DeepCollectionEquality().equals(other.imageBytes, imageBytes)&&(identical(other.imageUrl, imageUrl) || other.imageUrl == imageUrl));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,priceCents,category,isAvailable,imageUrl);
+int get hashCode => Object.hash(runtimeType,id,name,priceCents,category,isAvailable,const DeepCollectionEquality().hash(imageBytes),imageUrl);
 
 @override
 String toString() {
-  return 'MenuItem(id: $id, name: $name, priceCents: $priceCents, category: $category, isAvailable: $isAvailable, imageUrl: $imageUrl)';
+  return 'MenuItem(id: $id, name: $name, priceCents: $priceCents, category: $category, isAvailable: $isAvailable, imageBytes: $imageBytes, imageUrl: $imageUrl)';
 }
 
 
@@ -45,7 +47,7 @@ abstract mixin class $MenuItemCopyWith<$Res>  {
   factory $MenuItemCopyWith(MenuItem value, $Res Function(MenuItem) _then) = _$MenuItemCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, int priceCents, String category, bool isAvailable, String? imageUrl
+ String id, String name, int priceCents, String category, bool isAvailable, Uint8List? imageBytes, String? imageUrl
 });
 
 
@@ -62,14 +64,15 @@ class _$MenuItemCopyWithImpl<$Res>
 
 /// Create a copy of MenuItem
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? priceCents = null,Object? category = null,Object? isAvailable = null,Object? imageUrl = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? priceCents = null,Object? category = null,Object? isAvailable = null,Object? imageBytes = freezed,Object? imageUrl = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,priceCents: null == priceCents ? _self.priceCents : priceCents // ignore: cast_nullable_to_non_nullable
 as int,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
 as String,isAvailable: null == isAvailable ? _self.isAvailable : isAvailable // ignore: cast_nullable_to_non_nullable
-as bool,imageUrl: freezed == imageUrl ? _self.imageUrl : imageUrl // ignore: cast_nullable_to_non_nullable
+as bool,imageBytes: freezed == imageBytes ? _self.imageBytes : imageBytes // ignore: cast_nullable_to_non_nullable
+as Uint8List?,imageUrl: freezed == imageUrl ? _self.imageUrl : imageUrl // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -155,10 +158,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  int priceCents,  String category,  bool isAvailable,  String? imageUrl)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  int priceCents,  String category,  bool isAvailable,  Uint8List? imageBytes,  String? imageUrl)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _MenuItem() when $default != null:
-return $default(_that.id,_that.name,_that.priceCents,_that.category,_that.isAvailable,_that.imageUrl);case _:
+return $default(_that.id,_that.name,_that.priceCents,_that.category,_that.isAvailable,_that.imageBytes,_that.imageUrl);case _:
   return orElse();
 
 }
@@ -176,10 +179,10 @@ return $default(_that.id,_that.name,_that.priceCents,_that.category,_that.isAvai
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  int priceCents,  String category,  bool isAvailable,  String? imageUrl)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  int priceCents,  String category,  bool isAvailable,  Uint8List? imageBytes,  String? imageUrl)  $default,) {final _that = this;
 switch (_that) {
 case _MenuItem():
-return $default(_that.id,_that.name,_that.priceCents,_that.category,_that.isAvailable,_that.imageUrl);case _:
+return $default(_that.id,_that.name,_that.priceCents,_that.category,_that.isAvailable,_that.imageBytes,_that.imageUrl);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -196,10 +199,10 @@ return $default(_that.id,_that.name,_that.priceCents,_that.category,_that.isAvai
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  int priceCents,  String category,  bool isAvailable,  String? imageUrl)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  int priceCents,  String category,  bool isAvailable,  Uint8List? imageBytes,  String? imageUrl)?  $default,) {final _that = this;
 switch (_that) {
 case _MenuItem() when $default != null:
-return $default(_that.id,_that.name,_that.priceCents,_that.category,_that.isAvailable,_that.imageUrl);case _:
+return $default(_that.id,_that.name,_that.priceCents,_that.category,_that.isAvailable,_that.imageBytes,_that.imageUrl);case _:
   return null;
 
 }
@@ -211,7 +214,7 @@ return $default(_that.id,_that.name,_that.priceCents,_that.category,_that.isAvai
 
 
 class _MenuItem implements MenuItem {
-  const _MenuItem({required this.id, required this.name, required this.priceCents, required this.category, required this.isAvailable, this.imageUrl});
+  const _MenuItem({required this.id, required this.name, required this.priceCents, required this.category, required this.isAvailable, this.imageBytes, this.imageUrl});
   
 
 @override final  String id;
@@ -219,6 +222,9 @@ class _MenuItem implements MenuItem {
 @override final  int priceCents;
 @override final  String category;
 @override final  bool isAvailable;
+@override final  Uint8List? imageBytes;
+// Retained temporarily so existing URL-only Firestore documents still
+// render while uploaded byte images replace them.
 @override final  String? imageUrl;
 
 /// Create a copy of MenuItem
@@ -231,16 +237,16 @@ _$MenuItemCopyWith<_MenuItem> get copyWith => __$MenuItemCopyWithImpl<_MenuItem>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MenuItem&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.priceCents, priceCents) || other.priceCents == priceCents)&&(identical(other.category, category) || other.category == category)&&(identical(other.isAvailable, isAvailable) || other.isAvailable == isAvailable)&&(identical(other.imageUrl, imageUrl) || other.imageUrl == imageUrl));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MenuItem&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.priceCents, priceCents) || other.priceCents == priceCents)&&(identical(other.category, category) || other.category == category)&&(identical(other.isAvailable, isAvailable) || other.isAvailable == isAvailable)&&const DeepCollectionEquality().equals(other.imageBytes, imageBytes)&&(identical(other.imageUrl, imageUrl) || other.imageUrl == imageUrl));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,priceCents,category,isAvailable,imageUrl);
+int get hashCode => Object.hash(runtimeType,id,name,priceCents,category,isAvailable,const DeepCollectionEquality().hash(imageBytes),imageUrl);
 
 @override
 String toString() {
-  return 'MenuItem(id: $id, name: $name, priceCents: $priceCents, category: $category, isAvailable: $isAvailable, imageUrl: $imageUrl)';
+  return 'MenuItem(id: $id, name: $name, priceCents: $priceCents, category: $category, isAvailable: $isAvailable, imageBytes: $imageBytes, imageUrl: $imageUrl)';
 }
 
 
@@ -251,7 +257,7 @@ abstract mixin class _$MenuItemCopyWith<$Res> implements $MenuItemCopyWith<$Res>
   factory _$MenuItemCopyWith(_MenuItem value, $Res Function(_MenuItem) _then) = __$MenuItemCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, int priceCents, String category, bool isAvailable, String? imageUrl
+ String id, String name, int priceCents, String category, bool isAvailable, Uint8List? imageBytes, String? imageUrl
 });
 
 
@@ -268,14 +274,15 @@ class __$MenuItemCopyWithImpl<$Res>
 
 /// Create a copy of MenuItem
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? priceCents = null,Object? category = null,Object? isAvailable = null,Object? imageUrl = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? priceCents = null,Object? category = null,Object? isAvailable = null,Object? imageBytes = freezed,Object? imageUrl = freezed,}) {
   return _then(_MenuItem(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,priceCents: null == priceCents ? _self.priceCents : priceCents // ignore: cast_nullable_to_non_nullable
 as int,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
 as String,isAvailable: null == isAvailable ? _self.isAvailable : isAvailable // ignore: cast_nullable_to_non_nullable
-as bool,imageUrl: freezed == imageUrl ? _self.imageUrl : imageUrl // ignore: cast_nullable_to_non_nullable
+as bool,imageBytes: freezed == imageBytes ? _self.imageBytes : imageBytes // ignore: cast_nullable_to_non_nullable
+as Uint8List?,imageUrl: freezed == imageUrl ? _self.imageUrl : imageUrl // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

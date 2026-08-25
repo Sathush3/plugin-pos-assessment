@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'menu_item.freezed.dart';
@@ -15,6 +17,9 @@ abstract class MenuItem with _$MenuItem {
     required int priceCents,
     required String category,
     required bool isAvailable,
+    Uint8List? imageBytes,
+    // Retained temporarily so existing URL-only Firestore documents still
+    // render while uploaded byte images replace them.
     String? imageUrl,
   }) = _MenuItem;
 }

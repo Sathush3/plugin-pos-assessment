@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'menu_item_input.freezed.dart';
@@ -13,6 +15,10 @@ abstract class MenuItemInput with _$MenuItemInput {
     required int priceCents,
     required String category,
     required bool isAvailable,
+
+    /// New bytes for create/replace. Null preserves an existing stored image.
+    Uint8List? imageBytes,
+    // Temporary legacy input until the URL field is removed from the form.
     String? imageUrl,
   }) = _MenuItemInput;
 }

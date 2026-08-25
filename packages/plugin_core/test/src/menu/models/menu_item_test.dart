@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:plugin_core/plugin_core.dart';
 import 'package:test/test.dart';
 
@@ -87,5 +89,15 @@ void main() {
     expect(item.category, 'Burgers');
     expect(item.isAvailable, isTrue);
     expect(item.imageUrl, 'https://example.com/burger.jpg');
+  });
+
+  test('image bytes use value equality and can be replaced', () {
+    final first = item.copyWith(imageBytes: Uint8List.fromList([1, 2, 3]));
+    final same = item.copyWith(imageBytes: Uint8List.fromList([1, 2, 3]));
+    final replaced = first.copyWith(imageBytes: Uint8List.fromList([4, 5]));
+
+    expect(first, same);
+    expect(first.imageBytes, [1, 2, 3]);
+    expect(replaced.imageBytes, [4, 5]);
   });
 }

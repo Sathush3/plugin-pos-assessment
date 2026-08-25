@@ -41,14 +41,15 @@ class FirestoreMenuService {
     });
   }
 
-  /// Updates a menu item, preserving `createdAt`, refreshing `updatedAt`, and
-  /// removing any stored `imageUrl` when the new input has none.
+  /// Updates a menu item while preserving its existing image when no
+  /// replacement bytes are supplied. A byte replacement removes the legacy
+  /// URL so new data has one authoritative image representation.
   Future<void> updateMenuItem({
     required String id,
     required MenuItemInput input,
   }) async {
     final data = _mapper.toWriteMap(input);
-    if (!data.containsKey('imageUrl')) {
+    if (input.imageBytes != null) {
       data['imageUrl'] = FieldValue.delete();
     }
     data['updatedAt'] = FieldValue.serverTimestamp();

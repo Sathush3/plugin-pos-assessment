@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plugin_core/plugin_core.dart';
 import 'package:plugin_firebase/plugin_firebase.dart';
@@ -31,6 +34,7 @@ void main() {
             'priceCents': 1299,
             'category': 'Burgers',
             'isAvailable': true,
+            'image': Blob(Uint8List.fromList([1, 2, 3])),
             'imageUrl': 'https://example.com/burger.jpg',
             'createdAt': DateTime(2026),
             'updatedAt': DateTime(2026),
@@ -43,12 +47,31 @@ void main() {
       expect(item.priceCents, 1299);
       expect(item.category, 'Burgers');
       expect(item.isAvailable, isTrue);
+      expect(item.imageBytes, [1, 2, 3]);
       expect(item.imageUrl, 'https://example.com/burger.jpg');
     });
 
-    test('maps a document without an image URL', () {
+    test('maps a document without image fields', () {
       final item = mapper.toMenuItem(document());
+      expect(item.imageBytes, isNull);
       expect(item.imageUrl, isNull);
+    });
+
+    test('rejects a non-Blob image field', () {
+      expect(
+        () => mapper.toMenuItem(
+          document(
+            data: {
+              'name': 'Classic Burger',
+              'priceCents': 1299,
+              'category': 'Burgers',
+              'isAvailable': true,
+              'image': <int>[1, 2, 3],
+            },
+          ),
+        ),
+        throwsA(isA<MenuMappingException>()),
+      );
     });
 
     test('trims name, category, and imageUrl', () {
@@ -150,13 +173,15 @@ void main() {
   });
 
   group('toWriteMap', () {
-    MenuItemInput input({String? imageUrl}) => MenuItemInput(
-      name: '  Classic Burger  ',
-      priceCents: 1299,
-      category: '  Burgers  ',
-      isAvailable: true,
-      imageUrl: imageUrl,
-    );
+    MenuItemInput input({Uint8List? imageBytes, String? imageUrl}) =>
+        MenuItemInput(
+          name: '  Classic Burger  ',
+          priceCents: 1299,
+          category: '  Burgers  ',
+          isAvailable: true,
+          imageBytes: imageBytes,
+          imageUrl: imageUrl,
+        );
 
     test('builds a normalized write map', () {
       final map = mapper.toWriteMap(input(imageUrl: '  https://e.com/b  '));
@@ -165,6 +190,20 @@ void main() {
       expect(map['category'], 'Burgers');
       expect(map['isAvailable'], isTrue);
       expect(map['imageUrl'], 'https://e.com/b');
+    });
+
+    test('converts neutral image bytes to a Firestore Blob', () {
+      final map = mapper.toWriteMap(
+        input(imageBytes: Uint8List.fromList([4, 5, 6])),
+      );
+
+      expect(map['image'], isA<Blob>());
+      expect((map['image'] as Blob).bytes, [4, 5, 6]);
+    });
+
+    test('omits image when replacement bytes are null', () {
+      final map = mapper.toWriteMap(input());
+      expect(map.containsKey('image'), isFalse);
     });
 
     test('omits imageUrl when null', () {
