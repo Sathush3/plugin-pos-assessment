@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:get_it/get_it.dart';
 import 'package:manager/firebase_options.dart';
+import 'package:manager/services/menu_image_processor.dart';
 import 'package:plugin_core/plugin_core.dart';
 import 'package:plugin_firebase/plugin_firebase.dart';
 
@@ -10,10 +11,12 @@ import 'package:plugin_firebase/plugin_firebase.dart';
 class AppDependencies {
   const AppDependencies({
     required this.authRepository,
+    required this.menuImageProcessor,
     required this.menuRepository,
   });
 
   final AuthRepository authRepository;
+  final MenuImageProcessor menuImageProcessor;
   final MenuRepository menuRepository;
 }
 
@@ -36,13 +39,16 @@ Future<AppDependencies> configureDependencies() async {
     FirestoreMenuService(firestore, mapper),
     mapper,
   );
+  const menuImageProcessor = MenuImageProcessor(compressJpegWithFlutter);
 
   getIt
     ..registerSingleton<AuthRepository>(authRepository)
+    ..registerSingleton<MenuImageProcessor>(menuImageProcessor)
     ..registerSingleton<MenuRepository>(menuRepository);
 
   return AppDependencies(
     authRepository: getIt<AuthRepository>(),
+    menuImageProcessor: getIt<MenuImageProcessor>(),
     menuRepository: getIt<MenuRepository>(),
   );
 }
