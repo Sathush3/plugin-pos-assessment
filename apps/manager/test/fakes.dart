@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:manager/ui/core/theme/theme_mode_enum.dart';
 import 'package:manager/ui/core/theme/theme_preferences.dart';
@@ -166,6 +167,8 @@ MenuItem item(
   int priceCents = 1000,
   String category = 'Burgers',
   bool isAvailable = true,
+  Uint8List? imageBytes,
+  String? imageUrl,
 }) {
   return MenuItem(
     id: id,
@@ -173,5 +176,7 @@ MenuItem item(
     priceCents: priceCents,
     category: category,
     isAvailable: isAvailable,
+    imageBytes: imageBytes,
+    imageUrl: imageUrl,
   );
 }

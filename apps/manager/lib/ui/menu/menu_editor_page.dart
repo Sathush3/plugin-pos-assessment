@@ -33,7 +33,6 @@ class _MenuEditorPageState extends State<MenuEditorPage> {
   final _nameController = TextEditingController();
   final _priceController = TextEditingController();
   final _categoryController = TextEditingController();
-  final _imageUrlController = TextEditingController();
   bool _isAvailable = true;
   bool _initialized = false;
 
@@ -42,7 +41,6 @@ class _MenuEditorPageState extends State<MenuEditorPage> {
     _nameController.dispose();
     _priceController.dispose();
     _categoryController.dispose();
-    _imageUrlController.dispose();
     super.dispose();
   }
 
@@ -50,6 +48,7 @@ class _MenuEditorPageState extends State<MenuEditorPage> {
   Widget build(BuildContext context) {
     final menuCubit = context.watch<ManagerMenuCubit>();
     final menuState = menuCubit.state;
+    MenuItem? editingItem;
 
     // Edit mode: resolve the item from the live menu by ID. If the menu is
     // still loading, show a loading state. If the ID is absent from a loaded
@@ -66,10 +65,10 @@ class _MenuEditorPageState extends State<MenuEditorPage> {
           body: const Center(child: Text('Unable to load the menu.')),
         );
       }
-      final item = (menuState as ManagerMenuLoaded).items
+      editingItem = (menuState as ManagerMenuLoaded).items
           .where((candidate) => candidate.id == widget.itemId)
           .firstOrNull;
-      if (item == null) {
+      if (editingItem == null) {
         return Scaffold(
           appBar: AppBar(title: const Text('Edit Item')),
           body: const Center(child: Text('Item not found.')),
@@ -77,11 +76,10 @@ class _MenuEditorPageState extends State<MenuEditorPage> {
       }
       if (!_initialized) {
         _initialized = true;
-        _nameController.text = item.name;
-        _priceController.text = _centsToPriceText(item.priceCents);
-        _categoryController.text = item.category;
-        _imageUrlController.text = item.imageUrl ?? '';
-        _isAvailable = item.isAvailable;
+        _nameController.text = editingItem.name;
+        _priceController.text = _centsToPriceText(editingItem.priceCents);
+        _categoryController.text = editingItem.category;
+        _isAvailable = editingItem.isAvailable;
       }
     }
 
@@ -136,30 +134,18 @@ class _MenuEditorPageState extends State<MenuEditorPage> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  if (isEditing)
-                    TextField(
-                      controller: _imageUrlController,
-                      enabled: !busy,
-                      keyboardType: TextInputType.url,
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => unawaited(_submit()),
-                      decoration: InputDecoration(
-                        labelText: 'Image URL (optional)',
-                        errorText: fieldErrors.imageUrl,
-                      ),
-                    )
-                  else
-                    _CreateImagePicker(
-                      imageBytes: state.selectedImageBytes,
-                      error: state.imageError,
-                      processing: processingImage,
-                      enabled: !busy,
-                      onSelect: () => unawaited(
-                        context.read<MenuEditorCubit>().selectImage(
-                          widget.imagePicker,
-                        ),
+                  _MenuImagePicker(
+                    imageBytes:
+                        state.selectedImageBytes ?? editingItem?.imageBytes,
+                    error: state.imageError,
+                    processing: processingImage,
+                    enabled: !busy,
+                    onSelect: () => unawaited(
+                      context.read<MenuEditorCubit>().selectImage(
+                        widget.imagePicker,
                       ),
                     ),
+                  ),
                   const SizedBox(height: 8),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
@@ -226,14 +212,14 @@ class _MenuEditorPageState extends State<MenuEditorPage> {
   Future<void> _submit() async {
     final editorCubit = context.read<MenuEditorCubit>();
     final priceCents = tryParseCents(_priceController.text);
+    final replacementImageBytes = editorCubit.state.selectedImageBytes;
 
     final input = MenuItemInput(
       name: _nameController.text,
       priceCents: priceCents ?? 0,
       category: _categoryController.text,
       isAvailable: _isAvailable,
-      imageBytes: editorCubit.state.selectedImageBytes,
-      imageUrl: _trimmedImageUrl(),
+      imageBytes: replacementImageBytes,
     );
 
     final validation = const MenuItemValidator().validate(input);
@@ -248,7 +234,7 @@ class _MenuEditorPageState extends State<MenuEditorPage> {
       category: input.category.trim(),
       isAvailable: input.isAvailable,
       imageBytes: input.imageBytes,
-      imageUrl: _trimmedImageUrl(),
+      imageUrl: input.imageUrl,
     );
 
     final isEditing = widget.itemId != null;
@@ -265,11 +251,6 @@ class _MenuEditorPageState extends State<MenuEditorPage> {
       );
       context.go('/menu');
     }
-  }
-
-  String? _trimmedImageUrl() {
-    final value = _imageUrlController.text.trim();
-    return value.isEmpty ? null : value;
   }
 
   Future<void> _confirmDelete() async {
@@ -326,8 +307,8 @@ class _MenuEditorPageState extends State<MenuEditorPage> {
   }
 }
 
-class _CreateImagePicker extends StatelessWidget {
-  const _CreateImagePicker({
+class _MenuImagePicker extends StatelessWidget {
+  const _MenuImagePicker({
     required this.imageBytes,
     required this.error,
     required this.processing,

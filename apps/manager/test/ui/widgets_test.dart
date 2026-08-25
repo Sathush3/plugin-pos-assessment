@@ -192,8 +192,10 @@ void main() {
               ),
               GoRoute(
                 path: ':id/edit',
-                builder: (context, state) =>
-                    MenuEditorPage(itemId: state.pathParameters['id']),
+                builder: (context, state) => MenuEditorPage(
+                  itemId: state.pathParameters['id'],
+                  imagePicker: imagePicker,
+                ),
               ),
             ],
           ),
@@ -311,6 +313,163 @@ void main() {
       expect(
         repository.created.single.imageBytes,
         orderedEquals(processedBytes),
+      );
+    });
+
+    testWidgets('editing other fields leaves the stored image unchanged', (
+      tester,
+    ) async {
+      final repository = FakeMenuRepository();
+      final menuCubit = ManagerMenuCubit(repository);
+      addTearDown(menuCubit.close);
+      final existingBytes = Uint8List.fromList([1, 2, 3]);
+      repository.emitMenu([
+        item(
+          'a',
+          name: 'Classic Burger',
+          imageBytes: existingBytes,
+          imageUrl: 'https://example.com/legacy.jpg',
+        ),
+      ]);
+      await tester.pumpWidget(
+        buildEditorApp(
+          menuRepository: repository,
+          itemId: 'a',
+          menuCubit: menuCubit,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Image URL (optional)'), findsNothing);
+      final saveButton = find.widgetWithText(FilledButton, 'Save Changes');
+      await tester.ensureVisible(saveButton);
+      await tester.tap(saveButton);
+      await tester.pumpAndSettle();
+
+      expect(repository.updated, hasLength(1));
+      expect(repository.updated.single.input.imageBytes, isNull);
+      expect(repository.updated.single.input.imageUrl, isNull);
+    });
+
+    testWidgets('edit mode submits a processed replacement image', (
+      tester,
+    ) async {
+      final repository = FakeMenuRepository();
+      final menuCubit = ManagerMenuCubit(repository);
+      addTearDown(menuCubit.close);
+      final replacementBytes = Uint8List.fromList([8, 8, 8]);
+      repository.emitMenu([
+        item('a', name: 'Classic Burger', imageBytes: Uint8List(1)),
+      ]);
+      await tester.pumpWidget(
+        buildEditorApp(
+          menuRepository: repository,
+          itemId: 'a',
+          menuCubit: menuCubit,
+          imagePicker: () async => PickedMenuImage(
+            bytes: Uint8List.fromList([4, 5, 6]),
+            name: 'replacement.heic',
+            mimeType: 'image/heic',
+          ),
+          imageProcessor: MenuImageProcessor(
+            (sourceBytes, {required quality}) async => replacementBytes,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Choose another image'));
+      await tester.pumpAndSettle();
+      final saveButton = find.widgetWithText(FilledButton, 'Save Changes');
+      await tester.ensureVisible(saveButton);
+      await tester.tap(saveButton);
+      await tester.pumpAndSettle();
+
+      expect(repository.updated, hasLength(1));
+      expect(
+        repository.updated.single.input.imageBytes,
+        orderedEquals(replacementBytes),
+      );
+      expect(repository.updated.single.input.imageUrl, isNull);
+    });
+
+    testWidgets('failed replacement keeps the existing image preview', (
+      tester,
+    ) async {
+      final repository = FakeMenuRepository();
+      final menuCubit = ManagerMenuCubit(repository);
+      addTearDown(menuCubit.close);
+      final existingBytes = Uint8List.fromList([3, 2, 1]);
+      repository.emitMenu([
+        item('a', name: 'Classic Burger', imageBytes: existingBytes),
+      ]);
+      await tester.pumpWidget(
+        buildEditorApp(
+          menuRepository: repository,
+          itemId: 'a',
+          menuCubit: menuCubit,
+          imagePicker: () async => PickedMenuImage(
+            bytes: Uint8List.fromList([9]),
+            name: 'replacement.png',
+          ),
+          imageProcessor: MenuImageProcessor(
+            (sourceBytes, {required quality}) async =>
+                throw const MenuImageProcessingException(
+                  MenuImageProcessingFailure.invalidImage,
+                ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Choose another image'));
+      await tester.pumpAndSettle();
+
+      final preview = tester.widget<Image>(
+        find.byKey(const Key('selected-menu-image-preview')),
+      );
+      final provider = preview.image as MemoryImage;
+      expect(provider.bytes, orderedEquals(existingBytes));
+      expect(
+        find.text('This image could not be decoded. Please choose another.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('an item without an image can receive one while editing', (
+      tester,
+    ) async {
+      final repository = FakeMenuRepository();
+      final menuCubit = ManagerMenuCubit(repository);
+      addTearDown(menuCubit.close);
+      final replacementBytes = Uint8List.fromList([6, 6, 6]);
+      repository.emitMenu([item('a', name: 'Classic Burger')]);
+      await tester.pumpWidget(
+        buildEditorApp(
+          menuRepository: repository,
+          itemId: 'a',
+          menuCubit: menuCubit,
+          imagePicker: () async => PickedMenuImage(
+            bytes: Uint8List.fromList([1]),
+            name: 'burger.jpeg',
+          ),
+          imageProcessor: MenuImageProcessor(
+            (sourceBytes, {required quality}) async => replacementBytes,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Choose image'));
+      await tester.pumpAndSettle();
+      final saveButton = find.widgetWithText(FilledButton, 'Save Changes');
+      await tester.ensureVisible(saveButton);
+      await tester.tap(saveButton);
+      await tester.pumpAndSettle();
+
+      expect(
+        repository.updated.single.input.imageBytes,
+        orderedEquals(replacementBytes),
       );
     });
 
