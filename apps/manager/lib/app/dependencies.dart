@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get_it/get_it.dart';
-import 'package:manager/app/firebase_bootstrap.dart';
 import 'package:manager/services/menu_image_processor.dart';
 import 'package:plugin_core/plugin_core.dart';
 import 'package:plugin_firebase/plugin_firebase.dart';

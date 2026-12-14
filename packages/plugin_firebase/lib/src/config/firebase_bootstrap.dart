@@ -11,13 +11,13 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 /// flutter run --dart-define-from-file=dart_defines.json
 /// ```
 ///
-/// See `dart_defines.example.json` for the expected keys.
+/// See each app's `dart_defines.example.json` for the expected keys.
 ///
 /// When no values are supplied, initialization falls back to
 /// `Firebase.initializeApp()`, which reads the platform configuration files
 /// (`google-services.json` on Android, `GoogleService-Info.plist` on Apple
-/// platforms). That fallback does not work on web, so the POS web build
-/// requires the defines.
+/// platforms). Web has no platform files, so a web build without the defines
+/// fails with a descriptive [StateError] instead.
 class FirebaseBootstrap {
   const FirebaseBootstrap._();
 

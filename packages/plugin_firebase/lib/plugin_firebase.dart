@@ -7,6 +7,7 @@ library;
 
 export 'src/auth/repositories/firebase_auth_repository.dart';
 export 'src/auth/services/firebase_auth_service.dart';
+export 'src/config/firebase_bootstrap.dart';
 export 'src/menu/mappers/menu_item_mapper.dart';
 export 'src/menu/models/firestore_menu_document.dart';
 export 'src/menu/repositories/firestore_menu_repository.dart';
