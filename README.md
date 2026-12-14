@@ -91,10 +91,17 @@ documents.
 
 ## Firebase setup
 
-Both apps include FlutterFire client configuration for
-`plugin-pos-assessment`. Firestore provides the shared `menu_items` collection,
-and Firebase Authentication provides Manager Email/Password sign-in. A Manager
-account also requires a `users/{uid}` document with `role: "manager"`.
+Firebase client configuration is **not** committed. Both apps read a
+gitignored `firebase_options.dart`, generated per machine with:
+
+```bash
+dart pub global activate flutterfire_cli
+flutterfire configure --project <your-firebase-project>
+```
+
+Firestore provides the shared `menu_items` collection, and Firebase
+Authentication provides Manager Email/Password sign-in. A Manager account also
+requires a `users/{uid}` document with `role: "manager"`.
 
 Deploy the checked-in security rules from the repository root with:
 
@@ -141,10 +148,9 @@ cd apps/manager
 fvm flutter run
 ```
 
-Firebase configuration for the assessment project is included. To use a new
-Firebase project, configure both apps with FlutterFire, enable Email/Password
-authentication, create a Manager user, add its `users/{uid}` role document,
-and deploy `firestore.rules`.
+To run it, configure both apps with FlutterFire against your own Firebase
+project, enable Email/Password authentication, create a Manager user, add its
+`users/{uid}` role document, and deploy `firestore.rules`.
 
 ## Real-time demo flow
 

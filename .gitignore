@@ -31,12 +31,15 @@ emulator-data/
 firebase-export/
 
 # --- Environment files ------------------------------------------------
-# Per-developer local config only. Do NOT ignore FlutterFire-generated
-# client configuration (e.g. firebase_options.dart), which is intentionally
-# committed as normal client configuration, not a server secret.
+# Per-developer local config only. FlutterFire-generated client
+# configuration (firebase_options.dart, google-services.json,
+# GoogleService-Info.plist) is machine-specific and is not committed.
 .env
 .env.*
 !.env.example
+**/firebase_options.dart
+**/google-services.json
+**/GoogleService-Info.plist
 *.local
 flutter_export_environment.sh
 
