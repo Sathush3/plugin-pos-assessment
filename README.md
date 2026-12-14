@@ -103,9 +103,14 @@ cp apps/manager/dart_defines.example.json apps/manager/dart_defines.json
 `dart_defines.json` is gitignored. `FirebaseBootstrap` reads
 `FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_MESSAGING_SENDER_ID`,
 `FIREBASE_PROJECT_ID`, `FIREBASE_STORAGE_BUCKET` and `FIREBASE_AUTH_DOMAIN`.
-When they are absent it falls back to `Firebase.initializeApp()` and the
-platform files (`google-services.json`, `GoogleService-Info.plist`). The POS
-web build always needs the defines, because web has no platform files.
+`FIREBASE_AUTH_DOMAIN` is required for the web build. When the values are
+incomplete it falls back to `Firebase.initializeApp()` and the platform files
+(`google-services.json`, `GoogleService-Info.plist`); the POS web build throws a
+clear error instead, because web has no platform files.
+
+Android builds still need your `google-services.json` (the Google Services
+Gradle plugin is applied), so drop your own copy into
+`apps/manager/android/app/` as well.
 
 Firestore provides the shared `menu_items` collection, and Firebase
 Authentication provides Manager Email/Password sign-in. A Manager account also
@@ -114,7 +119,7 @@ requires a `users/{uid}` document with `role: "manager"`.
 Deploy the checked-in security rules from the repository root with:
 
 ```bash
-firebase --project <your-firebase-project> deploy --only firestore:rules
+firebase deploy --only firestore:rules --project <your-firebase-project>
 ```
 
 ## Running the project

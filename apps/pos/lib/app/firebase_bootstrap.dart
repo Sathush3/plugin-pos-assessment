@@ -1,4 +1,5 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 /// Initializes Firebase from configuration supplied at build time.
 ///
@@ -51,6 +52,13 @@ class FirebaseBootstrap {
   static Future<void> initialize() async {
     final options = FirebaseBootstrap.options;
     if (options == null) {
+      if (kIsWeb) {
+        throw StateError(
+          'Web builds need Firebase configuration: pass '
+          '--dart-define-from-file=dart_defines.json (see '
+          'dart_defines.example.json).',
+        );
+      }
       await Firebase.initializeApp();
       return;
     }
