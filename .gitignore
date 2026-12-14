@@ -40,6 +40,9 @@ firebase-export/
 **/firebase_options.dart
 **/google-services.json
 **/GoogleService-Info.plist
+**/dart_defines.json
+.firebaserc
+apps/*/firebase.json
 *.local
 flutter_export_environment.sh
 

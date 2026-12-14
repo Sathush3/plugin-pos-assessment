@@ -91,16 +91,21 @@ documents.
 
 ## Firebase setup
 
-Firebase **client** configuration is not committed. Both apps read a
-gitignored `firebase_options.dart`, generated per machine with:
+Nothing Firebase-project-specific is committed. Point the apps at your own
+project by passing the client configuration at build time:
 
 ```bash
-dart pub global activate flutterfire_cli
-flutterfire configure --project <your-firebase-project>
+cp apps/pos/dart_defines.example.json apps/pos/dart_defines.json
+cp apps/manager/dart_defines.example.json apps/manager/dart_defines.json
+# fill in the values from your Firebase project settings
 ```
 
-The committed Firebase project files (`.firebaserc`, `firebase.json`) contain
-only the project id and rules/emulator settings, no keys.
+`dart_defines.json` is gitignored. `FirebaseBootstrap` reads
+`FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_MESSAGING_SENDER_ID`,
+`FIREBASE_PROJECT_ID`, `FIREBASE_STORAGE_BUCKET` and `FIREBASE_AUTH_DOMAIN`.
+When they are absent it falls back to `Firebase.initializeApp()` and the
+platform files (`google-services.json`, `GoogleService-Info.plist`). The POS
+web build always needs the defines, because web has no platform files.
 
 Firestore provides the shared `menu_items` collection, and Firebase
 Authentication provides Manager Email/Password sign-in. A Manager account also
@@ -109,7 +114,7 @@ requires a `users/{uid}` document with `role: "manager"`.
 Deploy the checked-in security rules from the repository root with:
 
 ```bash
-firebase deploy --only firestore:rules
+firebase --project <your-firebase-project> deploy --only firestore:rules
 ```
 
 ## Running the project
@@ -137,23 +142,23 @@ cd packages/plugin_core
 fvm dart run build_runner build --delete-conflicting-outputs
 ```
 
-Run the POS:
+Run the POS (web needs the defines):
 
 ```bash
 cd apps/pos
-fvm flutter run -d chrome
+fvm flutter run -d chrome --dart-define-from-file=dart_defines.json
 ```
 
 Run the Manager:
 
 ```bash
 cd apps/manager
-fvm flutter run
+fvm flutter run --dart-define-from-file=dart_defines.json
 ```
 
-To run it, configure both apps with FlutterFire against your own Firebase
-project, enable Email/Password authentication, create a Manager user, add its
-`users/{uid}` role document, and deploy `firestore.rules`.
+Then, in your Firebase project, enable Email/Password authentication, create a
+Manager user, add its `users/{uid}` role document, and deploy
+`firestore.rules`.
 
 ## Real-time demo flow
 
