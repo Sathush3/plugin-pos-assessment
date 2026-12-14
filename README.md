@@ -91,13 +91,16 @@ documents.
 
 ## Firebase setup
 
-Firebase client configuration is **not** committed. Both apps read a
+Firebase **client** configuration is not committed. Both apps read a
 gitignored `firebase_options.dart`, generated per machine with:
 
 ```bash
 dart pub global activate flutterfire_cli
 flutterfire configure --project <your-firebase-project>
 ```
+
+The committed Firebase project files (`.firebaserc`, `firebase.json`) contain
+only the project id and rules/emulator settings, no keys.
 
 Firestore provides the shared `menu_items` collection, and Firebase
 Authentication provides Manager Email/Password sign-in. A Manager account also
@@ -117,7 +120,7 @@ firebase deploy --only firestore:rules
 - Chrome for the POS application.
 - Xcode or Android Studio for the Manager application.
 
-The repository pins Flutter 3.44.9 and Dart 3.12.2 in `.fvmrc`.
+The repository pins Flutter 3.44.9 in `.fvmrc`.
 
 From the repository root:
 
